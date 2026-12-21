@@ -1,12 +1,14 @@
 /**
- * audio-box.js (V2 — 3-Mood Adaptive Emotional Web Audio Synthesizer)
+ * audio-box.js (V3 — 3-Mood Adaptive Synthesizer + Deliberate Silence + Ritual SFX)
  * =====================================================================
  * ระบบเสียงดนตรีปรับอารมณ์ตามจังหวะของนิทาน 3 โหมด (ไม่ต้องพึ่งไฟล์เสียงภายนอก!)
  *   - 'winter'    (Act I–II):   Am9 → Fmaj7 → Csus2 → Em7 อะคูสติก celesta-piano เบา ๆ ชวนฝัน
  *   - 'heartbeat' (Act III):    เพิ่มจังหวะหัวใจ lub-dub อุ่น ๆ ที่แน่นและเร็วขึ้นตาม setHoldIntensity(0..1)
  *   - 'climax'    (Act IV–V):   คลี่คลายสู่เมเจอร์อันอบอุ่น C → G/B → Am7 → Fmaj7 → G → C พร้อมทำนองคริสต์มาส
- * - ปลอดภัยบน iOS Safari เมื่อเรียก start() จากการแตะหน้าจอครั้งแรกของผู้ใช้
- * - หากผู้ใช้กำหนด STORY_CONFIG.act5.customAudioSrc (หรือ root customAudioSrc) จะเล่นไฟล์นั้นแทนอัตโนมัติ
+ * V3 additions:
+ *   - enterSilence(durationMs): ค่อย ๆ หรี่ดนตรีลงจนเกือบเงียบสนิท (เทคนิคความเงียบก่อนเฉลยแบบ Florence)
+ *   - playSettle():             เสียงกระดิ่งอุ่นต่ำตอนวางสัมภาระใน Act I สำเร็จ
+ *   - playRub():                เสียงเกล็ดน้ำแข็งใส ๆ (throttled ไม่ให้เสียงซ้อนรัว)
  * =====================================================================
  */
 
@@ -19,8 +21,6 @@
     C6: 1046.5, D6: 1174.66, E6: 1318.51,
   };
 
-  // --- Mood 1: Winter (sparse, dreamy, slightly melancholic minor/sus2) ---
-  // Am9 -> Fmaj7 -> Csus2 -> Em7 (4 bars × 3.2s = 12.8s loop)
   const WINTER_CHORDS = [
     { bass: N.A2, arp: [N.E3, N.B3, N.C4, N.G4], mel: [[1.1, N.E5], [2.2, N.D5]] },
     { bass: N.F3, arp: [N.C4, N.E4, N.A4, N.C5], mel: [[1.2, N.A4], [2.3, N.G4]] },
@@ -28,8 +28,6 @@
     { bass: N.E3, arp: [N.B3, N.D4, N.G4, N.B4], mel: [[1.3, N.B4], [2.4, N.A4]] },
   ];
 
-  // --- Mood 3: Climax (lush, heartwarming major Christmas lullaby resolution!) ---
-  // C -> G/B -> Am7 -> Fmaj7 -> G -> C (6 bars × 2.8s = 16.8s loop)
   const CLIMAX_CHORDS = [
     { bass: N.C3, arp: [N.G3, N.C4, N.E4, N.G4, N.C5], mel: [[0.0, N.G5], [0.95, N.A5], [1.4, N.G5], [1.9, N.E5]] },
     { bass: N.B2, arp: [N.G3, N.D4, N.G4, N.B4, N.D5], mel: [[0.0, N.D5], [1.0, N.G5], [1.85, N.B4]] },
@@ -48,10 +46,13 @@
   let muted = false;
   let mood = "winter"; // 'winter' | 'heartbeat' | 'climax'
   let holdIntensity = 0; // 0..1
+  let inSilence = false;
 
   let musicTimer = null;
   let barIndex = 0;
   let heartTimer = null;
+  let silenceTimer = null;
+  let lastRubMs = 0;
   let customAudio = null;
   let usingCustom = false;
 
@@ -79,7 +80,6 @@
     heartGain = ctx.createGain();
     heartGain.gain.value = 0.0001;
 
-    // Dreamy warm stereo-like echo tail
     const delay = ctx.createDelay(1.0);
     delay.delayTime.value = 0.38;
     const feedback = ctx.createGain();
@@ -127,7 +127,6 @@
     osc.stop(time + duration + 0.04);
   }
 
-  // Soft celesta-piano chime (warm sine body + gentle overtone sparkle)
   function playCelesta(freq, time, duration, volume, dest = musicGain) {
     playTone(freq, time, duration, volume, "sine", dest);
     playTone(freq * 2, time, duration * 0.56, volume * 0.2, "triangle", dest);
@@ -136,7 +135,6 @@
     }
   }
 
-  // Warm lush pad chord swell for climax warmth
   function playPadNote(freq, time, duration, volume) {
     if (!ctx || !musicGain) return;
     const osc = ctx.createOscillator();
@@ -160,7 +158,6 @@
       const chord = WINTER_CHORDS[barIndex % WINTER_CHORDS.length];
       const barSec = mood === "heartbeat" ? 2.9 : 3.2;
 
-      // Soft warm bass & sparse dreamy arpeggio
       const padVol = mood === "heartbeat" ? 0.06 + holdIntensity * 0.04 : 0.05;
       playPadNote(chord.bass, now, barSec * 1.12, padVol);
       playPadNote(chord.bass * 2, now, barSec * 1.05, padVol * 0.55);
@@ -176,7 +173,6 @@
           playCelesta(freq, now + off, 2.7, 0.082);
         });
       } else if (holdIntensity > 0.25) {
-        // Warm rising shimmer while holding the heart
         const shimmerFreq = chord.arp[chord.arp.length - 1] * 2;
         playCelesta(shimmerFreq, now + 0.85, 1.9, 0.038 + holdIntensity * 0.045);
       }
@@ -186,7 +182,6 @@
       return;
     }
 
-    // Mood: 'climax' — warm major Christmas lullaby resolution!
     const chord = CLIMAX_CHORDS[barIndex % CLIMAX_CHORDS.length];
     const barSec = 2.85;
 
@@ -206,7 +201,7 @@
   }
 
   function triggerHeartbeatPulse() {
-    if (!ctx || !heartGain || mood !== "heartbeat" || !started) {
+    if (!ctx || !heartGain || mood !== "heartbeat" || !started || inSilence) {
       heartTimer = null;
       return;
     }
@@ -214,7 +209,6 @@
     const t = ctx.currentTime + 0.02;
     const strength = 0.14 + holdIntensity * 0.22;
 
-    // Gentle low warm "lub"
     const osc1 = ctx.createOscillator();
     const g1 = ctx.createGain();
     osc1.type = "sine";
@@ -227,7 +221,6 @@
     osc1.start(t);
     osc1.stop(t + 0.26);
 
-    // Softer echo "dub"
     const t2 = t + 0.21;
     const osc2 = ctx.createOscillator();
     const g2 = ctx.createGain();
@@ -241,26 +234,46 @@
     osc2.start(t2);
     osc2.stop(t2 + 0.22);
 
-    // Heartbeat accelerates subtly as hold fills (920ms -> 620ms)
     const intervalMs = Math.round(940 - holdIntensity * 310);
     heartTimer = window.setTimeout(triggerHeartbeatPulse, intervalMs);
   }
 
   function applyMoodParameters() {
-    if (!ctx || !musicFilter || !heartGain) return;
+    if (!ctx || !musicFilter || !heartGain || !musicGain) return;
     const now = ctx.currentTime;
+    if (!inSilence) {
+      musicGain.gain.cancelScheduledValues(now);
+      musicGain.gain.setTargetAtTime(0.68, now, 0.35);
+    }
     if (mood === "winter") {
       musicFilter.frequency.setTargetAtTime(2200, now, 0.35);
       heartGain.gain.setTargetAtTime(0.0001, now, 0.2);
     } else if (mood === "heartbeat") {
       musicFilter.frequency.setTargetAtTime(1900 + holdIntensity * 1400, now, 0.18);
-      heartGain.gain.setTargetAtTime(muted ? 0.0001 : 0.85, now, 0.18);
-      if (!heartTimer && started && !usingCustom) {
+      heartGain.gain.setTargetAtTime(muted || inSilence ? 0.0001 : 0.85, now, 0.18);
+      if (!heartTimer && started && !usingCustom && !inSilence) {
         triggerHeartbeatPulse();
       }
     } else if (mood === "climax") {
-      musicFilter.frequency.setTargetAtTime(3800, now, 0.4);
+      musicFilter.frequency.setTargetAtTime(3800, now, 0.45);
       heartGain.gain.setTargetAtTime(0.0001, now, 0.25);
+    }
+  }
+
+  function exitSilence() {
+    if (silenceTimer) {
+      window.clearTimeout(silenceTimer);
+      silenceTimer = null;
+    }
+    if (!inSilence) return;
+    inSilence = false;
+    if (customAudio && !muted) {
+      customAudio.volume = 0.65;
+    }
+    if (ctx && musicGain) {
+      const now = ctx.currentTime;
+      musicGain.gain.cancelScheduledValues(now);
+      musicGain.gain.setTargetAtTime(0.68, now, 0.45);
     }
   }
 
@@ -304,7 +317,7 @@
       if (audioCtx) unlockIOS(audioCtx);
 
       if (started) {
-        if (usingCustom && customAudio && !muted) {
+        if (usingCustom && customAudio && !muted && !inSilence) {
           customAudio.play().catch(() => {});
         }
         return;
@@ -323,17 +336,44 @@
 
     setMood(nextMood) {
       if (nextMood !== "winter" && nextMood !== "heartbeat" && nextMood !== "climax") return;
-      if (mood === nextMood) return;
+      exitSilence();
+      const changed = mood !== nextMood;
       mood = nextMood;
-      barIndex = 0;
+      if (changed) barIndex = 0;
       if (ctx) applyMoodParameters();
-      if (started && !usingCustom && ctx) {
+      if (changed && started && !usingCustom && ctx) {
         if (musicTimer) {
           window.clearTimeout(musicTimer);
           musicTimer = null;
         }
         scheduleMusicBar();
       }
+    },
+
+    // Deliberate emotional breath of near-silence before Act IV climax (Florence technique)
+    enterSilence(durationMs = 1800) {
+      const dur = Math.max(400, Number(durationMs) || 1800);
+      inSilence = true;
+      if (silenceTimer) {
+        window.clearTimeout(silenceTimer);
+        silenceTimer = null;
+      }
+      if (customAudio) {
+        customAudio.volume = muted ? 0 : 0.04;
+      }
+      if (ctx && musicGain && heartGain) {
+        const now = ctx.currentTime;
+        musicGain.gain.cancelScheduledValues(now);
+        musicGain.gain.setTargetAtTime(0.015, now, 0.24);
+        heartGain.gain.cancelScheduledValues(now);
+        heartGain.gain.setTargetAtTime(0.0001, now, 0.18);
+      }
+      return new Promise((resolve) => {
+        silenceTimer = window.setTimeout(() => {
+          silenceTimer = null;
+          resolve();
+        }, dur);
+      });
     },
 
     setHoldIntensity(progress) {
@@ -345,7 +385,9 @@
 
     toggleMute() {
       muted = !muted;
-      if (customAudio) customAudio.volume = muted ? 0 : 0.65;
+      if (customAudio) {
+        customAudio.volume = muted ? 0 : inSilence ? 0.04 : 0.65;
+      }
       if (ctx && masterGain) {
         const now = ctx.currentTime;
         masterGain.gain.cancelScheduledValues(now);
@@ -368,6 +410,31 @@
       });
     },
 
+    playSettle() {
+      if (muted) return;
+      const audioCtx = ensureContext();
+      if (!audioCtx) return;
+      const t = audioCtx.currentTime + 0.01;
+      // Gentle grounding warm chord for putting down today's weight
+      [N.C4, N.G4, N.E5].forEach((freq, i) => {
+        playCelesta(freq, t + i * 0.11, 2.6, 0.09 - i * 0.014, masterGain);
+      });
+    },
+
+    playRub() {
+      if (muted) return;
+      const nowMs = Date.now();
+      if (nowMs - lastRubMs < 95) return; // gentle throttle so rubbing stays crystalline
+      lastRubMs = nowMs;
+      const audioCtx = ensureContext();
+      if (!audioCtx) return;
+      const t = audioCtx.currentTime + 0.005;
+      const frostNotes = [N.G5, N.A5, N.B5, N.C6, N.D6, N.E6];
+      const f = frostNotes[Math.floor(Math.random() * frostNotes.length)];
+      playTone(f, t, 0.34, 0.036, "sine", masterGain);
+      playTone(f * 1.5, t + 0.02, 0.22, 0.014, "triangle", masterGain);
+    },
+
     playChoice() {
       if (muted) return;
       const audioCtx = ensureContext();
@@ -382,7 +449,6 @@
       const audioCtx = ensureContext();
       if (!audioCtx) return;
       const t = audioCtx.currentTime + 0.01;
-      // Lush radiant major-9th bell chord bursting with warmth
       [N.C4, N.G4, N.C5, N.E5, N.G5, N.B5, N.D6].forEach((freq, i) => {
         playCelesta(freq, t + i * 0.055, 2.8, 0.115 - i * 0.009, masterGain);
       });

@@ -16,14 +16,14 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <!-- Dynamic atmospheric aura controlled by story warmth (0..1) -->
+  <!-- Dynamic atmospheric sky controlled by story warmth (0..1) -->
   <div id="sky-backdrop" class="sky-backdrop" aria-hidden="true"></div>
   <div id="warmth-aura" class="warmth-aura" aria-hidden="true"></div>
 
-  <!-- Subtle drifting ambient stars & snow (low CPU, complements 3D WebGL) -->
+  <!-- Subtle drifting ambient stars & snow -->
   <canvas id="sky-canvas" aria-hidden="true"></canvas>
 
-  <!-- Dual Fullscreen 3D WebGL Stage (isolated layers so each engine's overlay canvas toggles cleanly) -->
+  <!-- Dual Fullscreen 3D WebGL Stage (isolated layers prevent sibling overlay leaks!) -->
   <div id="webgl-stage" class="webgl-stage">
     <div id="universe-layer" class="gl-layer is-visible">
       <canvas id="universe-canvas" class="gl-canvas" aria-label="ฉากดวงดาวสามมิติแบบโต้ตอบ"></canvas>
@@ -36,15 +36,15 @@
   <!-- Sparkle Burst Layer -->
   <div id="sparkle-layer" aria-hidden="true"></div>
 
-  <!-- Subtle Minimal Top HUD -->
+  <!-- Minimal Persistent Top HUD -->
   <header class="top-hud" role="banner">
     <nav class="act-dots" aria-label="องก์ของเรื่องราว">
       <span class="act-wire" aria-hidden="true"></span>
-      <button type="button" class="act-dot is-active" data-act="1" aria-label="องก์ที่ 1"></button>
-      <button type="button" class="act-dot" data-act="2" aria-label="องก์ที่ 2"></button>
-      <button type="button" class="act-dot" data-act="3" aria-label="องก์ที่ 3"></button>
-      <button type="button" class="act-dot" data-act="4" aria-label="องก์ที่ 4"></button>
-      <button type="button" class="act-dot" data-act="5" aria-label="องก์ที่ 5"></button>
+      <button type="button" class="act-dot is-active" data-act="1" aria-label="ห้องที่ 1"></button>
+      <button type="button" class="act-dot" data-act="2" aria-label="ห้องที่ 2"></button>
+      <button type="button" class="act-dot" data-act="3" aria-label="ห้องที่ 3"></button>
+      <button type="button" class="act-dot" data-act="4" aria-label="ห้องที่ 4"></button>
+      <button type="button" class="act-dot" data-act="5" aria-label="ห้องที่ 5"></button>
     </nav>
 
     <button type="button" id="mute-btn" class="hud-mute-btn" aria-label="เปิดหรือปิดเสียงเพลง" aria-pressed="false">
@@ -57,47 +57,151 @@
     </button>
   </header>
 
-  <!-- Subtle loading indicator if WebGL assets are still streaming -->
+  <!-- Subtle 3D asset loader -->
   <div id="stage-loader" class="stage-loader" aria-live="polite">
     <span class="loader-dot"></span>
     <span class="loader-text">กำลังจุดแสงดาว...</span>
   </div>
 
-  <!-- Story Overlay Stage (5 Acts floating cleanly over fullscreen 3D) -->
+  <!-- Reciprocal Partner Whisper Toast (used in Act II & Act III) -->
+  <div id="partner-whisper" class="partner-whisper" role="status" aria-live="polite" hidden>
+    <span class="whisper-badge" aria-hidden="true">♡</span>
+    <p id="partner-whisper-text" class="partner-whisper-text"></p>
+    <span class="whisper-tap-hint">แตะเพื่อไปต่อ</span>
+  </div>
+
+  <!-- Story Overlay Stage -->
   <main id="ui-stage" class="ui-stage">
 
-    <!-- ==================== ACT I: COLD WINTER OPENING ==================== -->
-    <section id="act-1" class="act is-active" data-act="1" aria-label="คืนหนึ่งในฤดูหนาว">
-      <div class="act-scrim scrim-bottom"></div>
-      <div class="act1-content">
-        <p id="act1-eyebrow" class="act-eyebrow">คืนหนึ่งในฤดูหนาว</p>
-        <div id="act1-lines" class="act1-lines"></div>
-        <div class="touch-hint-pill">
-          <span class="hint-pulse" aria-hidden="true"></span>
-          <span id="act1-touch-hint">แตะหน้าจอเบา ๆ เพื่อเริ่มเรื่อง</span>
+    <!-- ==================== ACT I-A: RITUAL OPENING ==================== -->
+    <section id="step-1a" class="step is-active" data-step="1a" aria-label="ห้องวางสัมภาระ">
+      <div class="step-scrim scrim-bottom-deep"></div>
+      <div class="step-content act1-card">
+        <p id="act1-eyebrow" class="eyebrow">คืนหนึ่งในฤดูหนาว</p>
+        <h1 id="act1-duration" class="ritual-headline">ขอเวลาให้ตัวเองเงียบ ๆ สัก 7 นาทีนะ</h1>
+
+        <div class="ritual-notes">
+          <p id="act1-sound" class="ritual-note">🎧 ใส่หูฟัง เปิดเสียง และปลดปุ่มปิดเสียงข้างเครื่องด้วยนะ</p>
+          <p id="act1-safety" class="ritual-note subtle">พื้นที่นี้ไม่มีการตรวจข้อสอบ ข้อไหนไม่อยากตอบ กดข้ามได้เลยนะ</p>
         </div>
+
+        <label class="name-field" for="player-name-input">
+          <span id="act1-name-prompt" class="name-label">คืนนี้อยากให้เรียกเธอว่าอะไรดี?</span>
+          <input id="player-name-input" class="text-input" type="text" maxlength="24" autocomplete="off" placeholder="คนเก่งของเค้า" />
+        </label>
+
+        <button type="button" id="start-ritual-btn" class="cta-btn primary-cta">
+          <span>เปิดเสียงและเริ่มเดินทาง</span>
+        </button>
       </div>
     </section>
 
-    <!-- ==================== ACT II: 4 PSYCHOLOGICAL QUESTIONS ==================== -->
-    <section id="act-2" class="act" data-act="2" aria-label="คำถามของคืนนี้">
-      <div class="act-scrim scrim-q"></div>
-      <div class="act2-content">
+    <!-- ==================== ACT I-B: HEART-WEIGHT CHECK-IN ==================== -->
+    <section id="step-1b" class="step" data-step="1b" aria-label="สำรวจน้ำหนักในใจ">
+      <div class="step-scrim scrim-bottom-deep"></div>
+      <div class="step-content checkin-content">
+        <p class="eyebrow">เช็กอินก่อนเริ่ม</p>
+        <h2 id="checkin-prompt" class="step-title">ก่อนเริ่ม... วันนี้หัวใจของเธอหนักหรือเบาแค่ไหน?</h2>
+
+        <div class="checkin-readout">
+          <span id="checkin-emoji" class="checkin-emoji" aria-hidden="true">⛅</span>
+          <span id="checkin-label" class="checkin-label">พอไหวอยู่บ้าง</span>
+        </div>
+
+        <div class="slider-wrap">
+          <input id="checkin-slider" class="warm-slider" type="range" min="0" max="4" step="1" value="2" aria-label="ระดับความหนักหรือเบาของหัวใจ" />
+          <div class="slider-ends">
+            <span>เบาสบายใจ</span>
+            <span>เหนื่อยและหนักมาก</span>
+          </div>
+        </div>
+
+        <button type="button" id="checkin-next-btn" class="cta-btn primary-cta">
+          <span>ไปต่อกันนะ →</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== ACT I-C: PUT DOWN TODAY'S WEIGHT HOLD ==================== -->
+    <section id="step-1c" class="step" data-step="1c" aria-label="วางสัมภาระของวันนี้">
+      <div class="step-scrim scrim-bottom"></div>
+      <div class="step-content hold-content">
+        <p class="eyebrow">พิธีกรรมวางสัมภาระ</p>
+        <p id="settle-message" class="step-title">กดค้างไว้เบา ๆ 3 วินาที... ค่อย ๆ วางสัมภาระของวันนี้ลงตรงนี้ก่อนนะ</p>
+
+        <button type="button" id="settle-hold-btn" class="hold-ring-btn settle-ring" aria-label="กดค้างไว้เพื่อวางสัมภาระ">
+          <svg class="hold-ring-svg" viewBox="0 0 112 112" aria-hidden="true">
+            <circle class="hold-track" cx="56" cy="56" r="48"></circle>
+            <circle id="settle-progress-circle" class="hold-progress settle-stroke" cx="56" cy="56" r="48"></circle>
+          </svg>
+          <span class="hold-core settle-core" aria-hidden="true">
+            <span class="hold-ripple"></span>
+            <span class="hold-symbol">❄</span>
+          </span>
+        </button>
+
+        <p id="settle-hint" class="soft-instruction">กดค้างไว้บนวงกลมหรือบนหน้าจอเบา ๆ</p>
+      </div>
+    </section>
+
+    <!-- ==================== ACT II-Q & III-Q: SHARED QUESTION SHEET ==================== -->
+    <section id="step-q" class="step" data-step="q" aria-label="คำถามของคืนนี้">
+      <div class="step-scrim scrim-q"></div>
+      <div id="q-sheet" class="step-content q-content">
         <div class="q-meta">
-          <span id="q-eyebrow" class="act-eyebrow"></span>
+          <span id="q-eyebrow" class="eyebrow"></span>
           <div id="q-progress" class="q-progress" aria-hidden="true"></div>
         </div>
-        <h1 id="q-prompt" class="q-prompt"></h1>
+
+        <h2 id="q-prompt" class="q-prompt"></h2>
         <div id="q-choices" class="q-choices" role="group" aria-label="ตัวเลือกคำตอบ"></div>
+
+        <!-- Optional Free-Text + Skip (shown on Act III deep metaphor questions) -->
+        <div id="q-extra" class="q-extra" hidden>
+          <div class="free-text-row">
+            <input id="q-text-input" class="text-input compact-input" type="text" maxlength="90" autocomplete="off" placeholder="หรือพิมพ์คำตอบในใจของเธอเอง..." />
+            <button type="button" id="q-text-send-btn" class="send-chip-btn">ส่งคำนี้</button>
+          </div>
+          <button type="button" id="q-skip-btn" class="skip-link-btn">ข้ามข้อนี้ได้นะ</button>
+        </div>
       </div>
     </section>
 
-    <!-- ==================== ACT III: HOLD TO KEEP THE HEART ALIVE ==================== -->
-    <section id="act-3" class="act" data-act="3" aria-label="บททดสอบของความอบอุ่น">
-      <div class="act-scrim scrim-bottom"></div>
-      <div class="act3-content">
-        <p id="act3-eyebrow" class="act-eyebrow"></p>
-        <p id="act3-message" class="act3-message"></p>
+    <!-- ==================== ACT II-RUB: FLORENCE RUB-TO-REVEAL POLAROID ==================== -->
+    <section id="step-2rub" class="step" data-step="2rub" aria-label="ความทรงจำใต้เกล็ดหิมะ">
+      <div class="step-scrim scrim-rub"></div>
+      <div class="step-content rub-content">
+        <p id="rub-eyebrow" class="eyebrow">ความทรงจำใต้เกล็ดหิมะ</p>
+        <p id="rub-instruction" class="soft-instruction">ใช้นิ้วค่อย ๆ ถูเกล็ดน้ำแข็งบนกระจกออกสิ</p>
+
+        <div class="rub-polaroid">
+          <div id="rub-media" class="rub-media">
+            <!-- Photo/SVG injected here -->
+            <canvas id="frost-canvas" class="frost-canvas" aria-label="ถูเกล็ดน้ำแข็งเพื่อเปิดดูภาพ"></canvas>
+          </div>
+          <div class="rub-caption-area">
+            <p id="rub-date" class="polaroid-date"></p>
+            <p id="rub-caption" class="polaroid-caption"></p>
+          </div>
+        </div>
+
+        <p id="rub-whisper" class="rub-whisper" hidden></p>
+
+        <div class="rub-actions">
+          <button type="button" id="rub-peek-all-btn" class="ghost-pill-btn">เปิดดูเลย</button>
+          <button type="button" id="rub-next-btn" class="cta-btn primary-cta" hidden>
+            <span>เดินเข้าสู่ห้องต่อไป →</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ACT III-HOLD: KEEP THE HEART ALIVE ==================== -->
+    <section id="step-3hold" class="step" data-step="3hold" aria-label="ประคองแสงอุ่น">
+      <div class="step-scrim scrim-bottom"></div>
+      <div class="step-content hold-content">
+        <p id="act3-eyebrow" class="eyebrow">ประคองแสงอุ่น</p>
+        <p id="act3-message" class="step-title">บางสิ่งที่สำคัญที่สุด มักจะเปราะบางกว่าที่เราคิด...</p>
 
         <button type="button" id="hold-heart-btn" class="hold-ring-btn" aria-label="กดค้างไว้กลางหัวใจ">
           <svg class="hold-ring-svg" viewBox="0 0 112 112" aria-hidden="true">
@@ -112,23 +216,39 @@
           </span>
         </button>
 
-        <p id="act3-instruction" class="soft-instruction"></p>
+        <p id="act3-instruction" class="soft-instruction">กดค้างไว้กลางหัวใจ เพื่อกอดแสงนี้ไม่ให้ปลิวหายไปนะ</p>
       </div>
     </section>
 
-    <!-- ==================== ACT IV: THE EMOTIONAL MIRROR REVEAL ==================== -->
-    <section id="act-4" class="act" data-act="4" aria-label="เสียงสะท้อนจากหัวใจ">
-      <div class="act-scrim scrim-center"></div>
-      <div class="act4-content">
+    <!-- ==================== ACT IV: SILENCE -> MIRROR REVEAL ==================== -->
+    <section id="step-4" class="step step-center" data-step="4" aria-label="กระจกสะท้อนใจ">
+      <div class="step-scrim scrim-center"></div>
+      <div class="step-content act4-content">
         <p id="mirror-line" class="mirror-line"></p>
         <div id="mirror-dots" class="mirror-dots" aria-hidden="true"></div>
         <span id="mirror-hint" class="mirror-hint">แตะเพื่ออ่านต่อ</span>
       </div>
     </section>
 
-    <!-- ==================== ACT V: 3D SANCTUARY FINALE ==================== -->
-    <section id="act-5" class="act act-finale" data-act="5" aria-label="บทส่งท้าย 24 และ 25 ธันวาคม">
-      <!-- Top badge + whisper -->
+    <!-- ==================== ACT V-CRYSTAL: 1-WORD CRYSTALLIZATION ==================== -->
+    <section id="step-5crystal" class="step step-center" data-step="5crystal" aria-label="คำเดียวสำหรับปีต่อไป">
+      <div class="step-scrim scrim-center-strong"></div>
+      <div class="step-content crystal-card">
+        <p id="crystal-eyebrow" class="eyebrow">ก่อนก้าวเข้าสู่ปีต่อไปด้วยกัน</p>
+        <h2 id="crystal-prompt" class="crystal-prompt">สำหรับปีต่อไปของเรา มี 1 คำ หรือ 1 เรื่องเล็ก ๆ อะไรไหมที่เธออยากพาไปด้วยกัน?</h2>
+
+        <div id="crystal-chips" class="crystal-chips" role="group" aria-label="เลือกคำสำหรับปีต่อไป"></div>
+
+        <input id="crystal-input" class="text-input" type="text" maxlength="32" autocomplete="off" placeholder="พิมพ์ 1 คำของเธอ หรือเลือกด้านล่าง..." />
+
+        <button type="button" id="crystal-confirm-btn" class="cta-btn primary-cta">
+          <span>เก็บคำนี้ไว้ด้วยกัน ✦</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== ACT V-SANCTUARY: 3D FINALE ==================== -->
+    <section id="step-5sanctuary" class="step step-finale" data-step="5sanctuary" aria-label="บทส่งท้าย 24 และ 25 ธันวาคม">
       <div class="act5-top">
         <span id="act5-badge" class="act5-badge">24 • 25 ธันวาคม</span>
         <span id="act5-whisper" class="whisper-pill">หมุน 360° หรือลองซูมเข้าไปดูใกล้ ๆ สิ</span>
@@ -137,7 +257,7 @@
       <!-- 4 Subtle Floating Glowing Memory Orbs on outer edges -->
       <div id="memory-orbs-layer" class="memory-orbs-layer" aria-label="ความทรงจำลอยอยู่รอบ ๆ"></div>
 
-      <!-- Sleek Minimal Floating Bottom Dock -->
+      <!-- Minimal Floating Bottom Dock -->
       <div class="act5-dock">
         <div class="form-switcher" role="tablist" aria-label="เปลี่ยนรูปทรงสามมิติ">
           <button type="button" class="switch-pill is-active" data-form="tree" role="tab" aria-selected="true">🎄 ต้นไม้</button>
@@ -146,7 +266,7 @@
         </div>
 
         <button type="button" id="open-letter-btn" class="letter-dock-btn">
-          <span>💌 บันทึกหัวใจ</span>
+          <span>💌 บันทึกหัวใจ &amp; การ์ดเก็บไว้</span>
         </button>
       </div>
     </section>
@@ -161,21 +281,20 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL: HEART RESULT & LETTER ==================== -->
+  <!-- ==================== MODAL: HEART RESULT, PNG KEEPSAKE & LETTER ==================== -->
   <div id="result-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="บันทึกหัวใจและจดหมาย" hidden>
     <div class="modal-panel result-modal-panel">
       <button type="button" class="modal-close-btn" data-close-modal aria-label="ปิดหน้าต่าง">×</button>
 
       <div id="result-scroll" class="result-scroll">
-        <div id="result-crest" class="result-crest" aria-hidden="true"></div>
-
         <p id="result-card-eyebrow" class="result-eyebrow">ผลลัพธ์หัวใจของเธอในคืนนี้</p>
-        <div class="archetype-box">
-          <h2 id="archetype-title" class="archetype-title"></h2>
-          <p id="archetype-desc" class="archetype-desc"></p>
-        </div>
 
-        <div id="anniversary-counter" class="counter-pill" aria-live="polite"></div>
+        <!-- Direct-Canvas Crisp 900x1320 PNG Keepsake Card -->
+        <div class="keepsake-wrap">
+          <img id="keepsake-img" class="keepsake-img" alt="การ์ดความทรงจำคืนครบรอบและคริสต์มาส" />
+          <p class="keepsake-save-hint">กดค้างที่รูปเพื่อบันทึกลงเครื่องได้เลยนะ</p>
+          <button type="button" id="share-keepsake-btn" class="ghost-pill-btn light-ghost">บันทึก / แชร์การ์ด</button>
+        </div>
 
         <div class="letter-divider" aria-hidden="true">
           <span class="dot-blue"></span>
@@ -191,6 +310,8 @@
           <p id="letter-signoff" class="letter-signoff"></p>
           <p id="letter-sender" class="letter-sender"></p>
         </div>
+
+        <p id="keepsake-closing" class="keepsake-closing"></p>
 
         <div class="result-footer">
           <button type="button" id="replay-btn" class="replay-pill-btn">เริ่มใหม่อีกครั้ง ↺</button>

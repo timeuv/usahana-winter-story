@@ -1,159 +1,226 @@
 /**
- * story-config.js (V2 — Interactive 3D Psychological Story)
+ * story-config.js (V3 — Deep Slow-UX 3D Interactive Story)
  * =====================================================================
  * ไฟล์เดียวสำหรับแก้ไขข้อความ คำถาม จดหมาย ความทรงจำ และเพลงทั้งหมด
  * แค่แก้ไขข้อความในเครื่องหมายคำพูด "..." แล้วบันทึก จากนั้นรีเฟรชหน้าเว็บได้เลย
  *
+ * กฎความจำเพาะ (Specificity Rule) จากงานวิจัยความสัมพันธ์:
+ *   ลองเช็กข้อความใน loveMapNotes และ unfinishedGratitude ด้านล่างว่า
+ *   "ถ้าเปลี่ยนชื่อแฟนเป็นคนอื่น ข้อความนี้ยังใช้ได้ไหม?"
+ *   ยิ่งแก้ให้เจาะจงถึงนิสัย คำพูด หรือเหตุการณ์จริงของพวกคุณสองคนมากเท่าไหร่
+ *   ตอนเฉลยใน Act IV ก็จะยิ่งกินใจมากเท่านั้น!
+ *
  * วิธีใส่รูปจริงของคุณ (ไม่บังคับ):
- *   1. นำไฟล์รูปไปวางไว้ในโฟลเดอร์ photos/ (เช่น photos/memory1.jpg)
- *   2. ชื่อไฟล์ต้องตรงกับช่อง src ใน memoryOrbs ด้านล่าง
- *   3. หากยังไม่มีไฟล์รูป ระบบจะสลับไปแสดงภาพวาด Usahana น่ารัก ๆ แทนให้อัตโนมัติ!
+ *   1. นำไฟล์รูปไปวางไว้ในโฟลเดอร์ photos/
+ *      - photos/memory_rub.jpg  (ภาพใต้เกล็ดน้ำแข็งใน Act II)
+ *      - photos/memory1.jpg     (ลูกแก้วความทรงจำโปรดใน Act V)
+ *      - photos/candid1.jpg     (ลูกแก้วสติกเกอร์แอบดูใน Act V)
+ *   2. หากยังไม่มีไฟล์รูป ระบบจะสลับไปแสดงภาพวาด Usahana น่ารัก ๆ แทนอัตโนมัติ!
  * =====================================================================
  */
 
 (function () {
-  const QUESTIONS = [
+  // --- Act II: คำถามอุ่นเครื่อง 2 ข้อ (Warm Perception, Low-Risk & Nostalgic) ---
+  const WARMUP_QUESTIONS = [
     {
-      id: "q1",
+      id: "w1",
       targetIndex: 0, // 3D Winter Galaxy & Crescent Moon
-      eyebrow: "บททดสอบเล็ก ๆ • 1 / 4",
-      prompt: "ในคืนที่เหนื่อยที่สุด จนไม่อยากอธิบายอะไรให้ใครฟัง...\nเธอมักจะทำยังไง?",
+      eyebrow: "อุ่นเครื่องใจ • 1 / 2",
+      prompt: "คืนที่อากาศเย็น ๆ แบบนี้\nบรรยากาศไหนที่ทำให้เธอรู้สึกสบายใจที่สุด?",
       choices: [
         {
-          id: "q1-quiet",
-          label: "เงียบ ๆ เก็บไว้คนเดียว รอให้หายเหนื่อยเอง",
-          mirrorPhrase: "เก็บความเหนื่อยไว้เงียบ ๆ คนเดียว แล้วค่อย ๆ รอให้มันจางไป",
-          archetypeTrait: "moon",
+          id: "w1-quiet-sky",
+          label: "มองท้องฟ้าเงียบ ๆ ฟังลมเย็นกับเพลงช้า ๆ",
+          mirrorPhrase: "นั่งมองท้องฟ้าเงียบ ๆ ปล่อยให้ใจได้พักตามจังหวะของตัวเอง",
+          partnerWhisper: "เค้าก็ชอบความเงียบแบบนั้นนะ โดยเฉพาะตอนมีเธอนั่งอยู่ใกล้ ๆ",
         },
         {
-          id: "q1-music",
-          label: "เปิดเพลงเบา ๆ นั่งอยู่กับท้องฟ้าหรือห้องเงียบ ๆ",
-          mirrorPhrase: "หนีไปพักใจอยู่กับเพลงเบา ๆ และความเงียบที่ไม่ต้องฝืนยิ้ม",
-          archetypeTrait: "star",
+          id: "w1-warm-drink",
+          label: "ถือแก้วเครื่องดื่มอุ่น ๆ ในห้องที่มีไฟสลัว",
+          mirrorPhrase: "ถือแก้วเครื่องดื่มอุ่น ๆ อยู่ในมุมที่ปลอดภัยและอบอุ่นที่สุด",
+          partnerWhisper: "นึกภาพเธอถือแก้วอุ่น ๆ แล้วยิ้มเบา ๆ ก็ใจฟูขึ้นมาเลย",
         },
         {
-          id: "q1-hug",
-          label: "แค่หวังว่าจะมีใครสักคนอยู่ข้าง ๆ โดยไม่ต้องถามอะไร",
-          mirrorPhrase: "เฝ้ารอให้มีใครสักคนนั่งอยู่ข้าง ๆ เงียบ ๆ โดยไม่ต้องอธิบายอะไรเลย",
-          archetypeTrait: "hearth",
+          id: "w1-lights",
+          label: "เดินช้า ๆ ดูไฟคริสต์มาสกับคนที่คุยกันได้ทุกเรื่อง",
+          mirrorPhrase: "เดินช้า ๆ ดูไฟคริสต์มาสกับคนที่ทำให้ไม่ต้องคิดอะไรเยอะ",
+          partnerWhisper: "ปีนี้ก็อยากเดินดูไฟช้า ๆ ข้างเธอแบบนั้นไปเรื่อย ๆ เลยนะ",
         },
       ],
     },
     {
-      id: "q2",
-      targetIndex: 1, // 3D Blooming Particle Rose
-      eyebrow: "บททดสอบเล็ก ๆ • 2 / 4",
-      prompt: "ถ้าฤดูหนาวนี้เก็บ 'ความรู้สึก' ใส่ไว้ในดอกไม้ได้หนึ่งอย่าง\nเธออยากเก็บอะไรไว้ไม่ให้หายไป?",
+      id: "w2",
+      targetIndex: 1, // 3D Thick Blooming Rose
+      eyebrow: "อุ่นเครื่องใจ • 2 / 2",
+      prompt: "เวลาคิดถึง 'วันธรรมดาที่ดีมาก ๆ' ของเรา\nภาพแรกที่ผุดขึ้นมาในหัวเธอเป็นแบบไหน?",
       choices: [
         {
-          id: "q2-laughter",
-          label: "เสียงหัวเราะธรรมดา ๆ ในวันที่สบายใจที่สุด",
-          mirrorPhrase: "เสียงหัวเราะเบา ๆ ในวันที่ใจสบายจนลืมมองนาฬิกา",
-          archetypeTrait: "bloom",
+          id: "w2-laugh",
+          label: "ตอนเราหัวเราะกับเรื่องไร้สาระจนแทบหยุดไม่อยู่",
+          mirrorPhrase: "เสียงหัวเราะในเรื่องเล็ก ๆ ที่ทำให้ลืมความเหนื่อยไปหมดเลย",
+          partnerWhisper: "เสียงหัวเราะของเธอในตอนนั้น คือของขวัญที่เค้าชอบที่สุดเลย",
         },
         {
-          id: "q2-safety",
-          label: "ความรู้สึกปลอดภัย เหมือนได้กลับบ้านที่อบอุ่น",
-          mirrorPhrase: "ความรู้สึกปลอดภัย เหมือนได้พักพิงในที่ที่ไม่ต้องระวังตัว",
-          archetypeTrait: "hearth",
+          id: "w2-food",
+          label: "ตอนกินของอร่อยด้วยกันหลังวันที่เหนื่อยมาก ๆ",
+          mirrorPhrase: "มื้ออร่อยธรรมดา ๆ ที่เยียวยาวันที่หนักมาได้ทั้งวัน",
+          partnerWhisper: "จริง ๆ แค่ได้เห็นเธออร่อยและตาเป็นประกาย เค้าก็อิ่มใจแล้ว",
         },
         {
-          id: "q2-understood",
-          label: "ความรู้สึกที่มีคนเข้าใจเรา โดยไม่ต้องพูดทุกคำ",
-          mirrorPhrase: "ความสบายใจเวลาที่มีใครบางคนเข้าใจ แม้เราไม่ได้พูดออกมาทุกคำ",
-          archetypeTrait: "moon",
-        },
-      ],
-    },
-    {
-      id: "q3",
-      targetIndex: 2, // 3D Glowing Winter Lantern & Snow
-      eyebrow: "บททดสอบเล็ก ๆ • 3 / 4",
-      prompt: "ถ้าต้องเดินผ่านคืนที่มืดและหนาวมาก ๆ\nเธอจะเลือกพกอะไรติดมือไปหนึ่งอย่าง?",
-      choices: [
-        {
-          id: "q3-lantern",
-          label: "โคมไฟดวงเล็ก ๆ พอให้เห็นทางก้าวต่อไป",
-          mirrorPhrase: "แสงโคมดวงเล็ก ๆ ที่คอยส่องให้ยังกล้าก้าวต่อทีละนิด",
-          archetypeTrait: "star",
-        },
-        {
-          id: "q3-memory",
-          label: "ความทรงจำอุ่น ๆ ของคนที่ทำให้เธอยิ้มได้",
-          mirrorPhrase: "ภาพความทรงจำดี ๆ ที่ทำให้อุ่นขึ้นมาทุกครั้งเวลานึกถึง",
-          archetypeTrait: "bloom",
-        },
-        {
-          id: "q3-hand",
-          label: "มืออุ่น ๆ ที่จะจับกันไว้จนกว่าจะเช้า",
-          mirrorPhrase: "มืออุ่น ๆ สักข้าง ที่พร้อมจับไว้แน่น ๆ จนกว่าฟ้าจะสว่าง",
-          archetypeTrait: "hearth",
-        },
-      ],
-    },
-    {
-      id: "q4",
-      targetIndex: 3, // 3D Pastel Usahana Silhouette
-      eyebrow: "บททดสอบเล็ก ๆ • 4 / 4",
-      prompt: "คำถามสุดท้าย...\nตลอดปีที่ผ่านมา เธอคิดว่าตัวเอง 'ใจดีกับตัวเอง' มากพอหรือยัง?",
-      choices: [
-        {
-          id: "q4-no",
-          label: "ยังเลย เค้ารู้ตัวว่าชอบกดดันตัวเองอยู่บ่อย ๆ",
-          mirrorPhrase: "รู้ตัวดีว่ายังเผลอกดดันและใจร้ายกับตัวเองอยู่บ่อย ๆ",
-          archetypeTrait: "moon",
-        },
-        {
-          id: "q4-trying",
-          label: "กำลังพยายามอยู่ บางวันก็ทำได้ บางวันก็ยังไม่ไหว",
-          mirrorPhrase: "กำลังพยายามเรียนรู้ที่จะใจดีกับตัวเอง แม้บางวันจะเหนื่อยมากก็ตาม",
-          archetypeTrait: "star",
-        },
-        {
-          id: "q4-more",
-          label: "ดีขึ้นบ้างแล้ว แต่ก็ยังอยากได้รับคำปลอบโยนอยู่ดี",
-          mirrorPhrase: "ถึงจะดีขึ้นบ้างแล้ว แต่ในมุมเล็ก ๆ ก็ยังอยากมีคนคอยปลอบอยู่เสมอ",
-          archetypeTrait: "bloom",
+          id: "w2-still",
+          label: "ตอนอยู่ด้วยกันเงียบ ๆ แต่รู้สึกอุ่นใจอย่างบอกไม่ถูก",
+          mirrorPhrase: "ความเงียบที่ไม่อึดอัด แค่นั่งใกล้กันก็รู้ว่าปลอดภัย",
+          partnerWhisper: "ช่วงเวลาที่ไม่ต้องพูดอะไรแต่สบายใจที่สุด มีแค่ตอนอยู่กับเธอเลย",
         },
       ],
     },
   ];
 
-  // Helper: แปลงคำตอบให้ใช้งานได้เสมอ ไม่ว่าผู้เรียกจะส่งมาเป็น object, index หรือ id
-  function resolveChoice(qIdx, rawAnswer) {
-    const q = QUESTIONS[qIdx];
-    if (!q) return null;
-    if (rawAnswer && typeof rawAnswer === "object" && rawAnswer.mirrorPhrase) {
-      return rawAnswer;
-    }
-    if (typeof rawAnswer === "number" && q.choices[rawAnswer]) {
-      return q.choices[rawAnswer];
-    }
-    if (typeof rawAnswer === "string") {
-      const byId = q.choices.find((c) => c.id === rawAnswer);
-      if (byId) return byId;
-      const byLabel = q.choices.find((c) => c.label === rawAnswer);
-      if (byLabel) return byLabel;
-    }
-    if (rawAnswer && typeof rawAnswer === "object") {
-      if (rawAnswer.choiceId) {
-        const found = q.choices.find((c) => c.id === rawAnswer.choiceId);
-        if (found) return found;
-      }
-      if (typeof rawAnswer.choiceIndex === "number" && q.choices[rawAnswer.choiceIndex]) {
-        return q.choices[rawAnswer.choiceIndex];
-      }
-      if (rawAnswer.choice && rawAnswer.choice.mirrorPhrase) {
-        return rawAnswer.choice;
-      }
-    }
-    return q.choices[0];
-  }
+  // --- Act III: คำถามอุปมาเชิงลึก 4 ข้อ (Narrative-Therapy Metaphor + Optional Text + Skip) ---
+  const DEEP_QUESTIONS = [
+    {
+      id: "d1",
+      targetIndex: 2, // 3D Glowing Winter Lantern
+      eyebrow: "คุยกับตัวเอง • 1 / 4",
+      prompt: "ถ้าความเหนื่อยที่เธอแบกไว้ตลอดปีนี้เป็น 'สิ่งของ' สักชิ้นในกระเป๋า\nมันน่าจะหน้าตาแบบไหน?",
+      allowText: true,
+      textPlaceholder: "หรือเล่าในแบบของเธอสั้น ๆ ตรงนี้ก็ได้นะ...",
+      skipLabel: "ข้ามข้อนี้ได้นะ",
+      defaultPartnerWhisper: "ไม่ว่ามันจะหนักหรือหน้าตาแบบไหน คืนนี้วางมันลงพักไว้ก่อนได้นะ",
+      choices: [
+        {
+          id: "d1-stone",
+          label: "ก้อนหินเล็ก ๆ ที่ดูไม่ใหญ่ แต่พกนาน ๆ แล้วเมื่อยมาก",
+          mirrorPhrase: "ก้อนหินเล็ก ๆ ที่สะสมมานานจนลืมไปว่ามันหนักแค่ไหน",
+          archetypeTrait: "moon",
+          partnerWhisper: "เธอเก่งมากเลยที่พกมันเดินมาได้ไกลขนาดนี้โดยไม่ค่อยบ่นสักคำ",
+        },
+        {
+          id: "d1-tangle",
+          label: "กองกระดาษหรือสายไฟพันกัน ที่ไม่รู้จะเริ่มคลายตรงไหนก่อน",
+          mirrorPhrase: "ความคิดหลายอย่างที่พันกันจนบางวันไม่รู้จะเริ่มวางตรงไหนก่อน",
+          archetypeTrait: "star",
+          partnerWhisper: "ไม่ต้องรีบคลายมันให้หมดในคืนเดียวก็ได้ เค้าช่วยถือปลายอีกข้างให้นะ",
+        },
+        {
+          id: "d1-coat",
+          label: "เสื้อกันหนาวเปียกฝน ที่หนักขึ้นเรื่อย ๆ แต่ยังถอดออกไม่ได้",
+          mirrorPhrase: "ความรับผิดชอบที่หนักขึ้นเรื่อย ๆ จนอยากถอดพักหายใจสักครู่",
+          archetypeTrait: "hearth",
+          partnerWhisper: "คืนนี้เข้ามาหลบหนาวข้างในก่อนนะ ไม่ต้องเปียกฝนอยู่คนเดียวแล้ว",
+        },
+      ],
+    },
+    {
+      id: "d2",
+      targetIndex: 1, // 3D Thick Blooming Rose
+      eyebrow: "คุยกับตัวเอง • 2 / 4",
+      prompt: "ถ้ามีห้องลับที่โลกข้างนอกเข้ามายุ่งไม่ได้เลย\nตอนนี้เธออยากเข้าไปทำอะไรในนั้นที่สุด?",
+      allowText: true,
+      textPlaceholder: "อยากทำอะไรในห้องลับของเธอบอกได้นะ...",
+      skipLabel: "ข้ามข้อนี้ได้นะ",
+      defaultPartnerWhisper: "ขอให้ห้องลับนั้นมีพื้นที่ให้เธอนอนพักใจได้นานเท่าที่ต้องการเลยนะ",
+      choices: [
+        {
+          id: "d2-sleep",
+          label: "นอนหลับยาว ๆ โดยไม่ต้องตั้งนาฬิกาปลุกและไม่รู้สึกผิด",
+          mirrorPhrase: "การได้หลับสนิทเต็มที่ โดยไม่ต้องกังวลกับพรุ่งนี้สักคืน",
+          archetypeTrait: "moon",
+          partnerWhisper: "เธอกำลังเหนื่อยจริง ๆ สินะ... คืนนี้อนุญาตให้ตัวเองพักให้เต็มที่เลยนะ",
+        },
+        {
+          id: "d2-cry",
+          label: "นั่งปล่อยใจเงียบ ๆ ให้ความรู้สึกทั้งหมดไหลออกมาได้เต็มที่",
+          mirrorPhrase: "การมีที่ปลอดภัยพอที่จะไม่ต้องเข้มแข็งและไม่ต้องฝืนยิ้ม",
+          archetypeTrait: "bloom",
+          partnerWhisper: "อยู่ตรงหน้าเค้า เธอไม่จำเป็นต้องฝืนเข้มแข็งตลอดเวลาเลยรู้ไหม",
+        },
+        {
+          id: "d2-create",
+          label: "นั่งทำสิ่งที่ชอบช้า ๆ ฟังเพลงอุ่น ๆ โดยไม่มีใครมาเร่ง",
+          mirrorPhrase: "การได้กลับมาทำเรื่องเล็ก ๆ ที่รัก ในจังหวะที่ช้าลง",
+          archetypeTrait: "star",
+          partnerWhisper: "เค้าชอบเวลาเธอได้อยู่กับสิ่งที่รักที่สุดเลย แววตาเธอสว่างมากจริง ๆ",
+        },
+      ],
+    },
+    {
+      id: "d3",
+      targetIndex: 3, // 3D Pastel Usahana Silhouette
+      eyebrow: "คุยกับตัวเอง • 3 / 4",
+      prompt: "ครั้งสุดท้ายที่เธอบอกกับตัวเองอย่างจริงใจว่า\n'ไม่เป็นไรนะ เธอทำดีที่สุดแล้ว' คือเมื่อไหร่?",
+      allowText: true,
+      textPlaceholder: "เขียนคำปลอบเล็ก ๆ ถึงตัวเองก็ได้นะ...",
+      skipLabel: "ข้ามข้อนี้ได้นะ",
+      defaultPartnerWhisper: "ถ้ายังไม่ได้พูดคำนั้นมานานแล้ว คืนนี้เค้าขอเป็นคนพูดแทนให้ก่อนนะ",
+      choices: [
+        {
+          id: "d3-longago",
+          label: "นานมากแล้ว... จนแทบจำไม่ได้เลยว่าครั้งสุดท้ายเมื่อไหร่",
+          mirrorPhrase: "เผลอลืมชมตัวเองมานานมาก จนจำไม่ค่อยได้ว่าตัวเองเก่งแค่ไหน",
+          archetypeTrait: "moon",
+          partnerWhisper: "งั้นคืนนี้เค้าขอพูดดัง ๆ เลยนะ... เธอทำดีที่สุดแล้วจริง ๆ",
+        },
+        {
+          id: "d3-sometimes",
+          label: "บางวันก็พอพูดได้ แต่ลึก ๆ ยังรู้สึกว่าตัวเองยังทำได้ดีกว่านี้",
+          mirrorPhrase: "พยายามปลอบใจตัวเองอยู่เสมอ แต่ก็ยังเผลอกดดันตัวเองอยู่ลึก ๆ",
+          archetypeTrait: "star",
+          partnerWhisper: "เท่าที่เป็นอยู่ตอนนี้ เธอก็มีค่าและเก่งมากพอแล้วจริง ๆ นะ",
+        },
+        {
+          id: "d3-recent",
+          label: "เพิ่งเริ่มหัดพูดกับตัวเองแบบนั้นบ้าง แต่ก็ยังเขินอยู่ดี",
+          mirrorPhrase: "กำลังค่อย ๆ หัดใจดีกับตัวเองมากขึ้นทีละนิดอย่างอ่อนโยน",
+          archetypeTrait: "bloom",
+          partnerWhisper: "ภูมิใจในเธอมากเลยนะที่ค่อย ๆ หัดโอบกอดตัวเองได้เก่งขึ้นทุกวัน",
+        },
+      ],
+    },
+    {
+      id: "d4",
+      targetIndex: 3, // 3D Pastel Usahana Silhouette
+      eyebrow: "คุยกับตัวเอง • 4 / 4",
+      prompt: "ถ้าหัวใจของเธอพูดกับเธอได้ตอนนี้\nมันน่าจะอยากบอกอะไรเธอมากที่สุด?",
+      allowText: true,
+      textPlaceholder: "อยากได้ยินคำไหนจากหัวใจตัวเอง...",
+      skipLabel: "ข้ามข้อนี้ได้นะ",
+      defaultPartnerWhisper: "หัวใจของเธออ่อนโยนมากเลยนะ... และเค้าก็อยากช่วยดูแลมันไปด้วยกัน",
+      choices: [
+        {
+          id: "d4-rest",
+          label: "พักก่อนเถอะนะ ไม่ต้องรีบเก่งให้ครบทุกอย่างก็ได้",
+          mirrorPhrase: "อยากให้เธอลองพักก่อน ไม่ต้องแบกทุกอย่างให้สมบูรณ์แบบก็ได้",
+          archetypeTrait: "hearth",
+          partnerWhisper: "เค้าเห็นด้วยกับหัวใจเธอเลย... เธอพักได้เสมอเมื่อมีเค้าอยู่ตรงนี้",
+        },
+        {
+          id: "d4-proud",
+          label: "ขอบคุณนะที่ผ่านปีนี้มาได้จนถึงคืนนี้จริง ๆ",
+          mirrorPhrase: "อยากขอบคุณตัวเองที่อดทนผ่านเรื่องราวทั้งหมดมาจนถึงคืนนี้",
+          archetypeTrait: "bloom",
+          partnerWhisper: "เค้าก็อยากขอบคุณเธอเหมือนกัน ที่เดินผ่านปีนี้มาด้วยกันจนถึงวันนี้",
+        },
+        {
+          id: "d4-hug",
+          label: "อยากถูกกอดแน่น ๆ โดยไม่ต้องอธิบายเหตุผลอะไรเลย",
+          mirrorPhrase: "อยากถูกกอดไว้เงียบ ๆ เพื่อบอกว่าเธอไม่ได้อยู่คนเดียวจริง ๆ",
+          archetypeTrait: "hearth",
+          partnerWhisper: "จบหน้านี้แล้ว... ขอกอดแน่น ๆ แบบไม่ต้องพูดอะไรเลยสักพักนะ",
+        },
+      ],
+    },
+  ];
 
-  function normalizeAnswers(answers) {
-    const list = Array.isArray(answers) ? answers : [];
-    return QUESTIONS.map((_, idx) => resolveChoice(idx, list[idx]));
-  }
+  const ALL_QUESTIONS = [...WARMUP_QUESTIONS, ...DEEP_QUESTIONS];
+
+  const CHECKIN_LEVELS = [
+    { value: 0, label: "เบาสบายใจ", emoji: "🌤️", mirrorText: "หัวใจกำลังเบาสบายในคืนนี้" },
+    { value: 1, label: "พอไหว เรื่อย ๆ", emoji: "🌙", mirrorText: "ยังพอประคองใจไปได้เรื่อย ๆ" },
+    { value: 2, label: "มีเรื่องค้างใจอยู่นิดหน่อย", emoji: "☁️", mirrorText: "มีเรื่องเล็ก ๆ ค้างอยู่ในใจนิดหน่อย" },
+    { value: 3, label: "ค่อนข้างเหนื่อยเลยช่วงนี้", emoji: "🌬️", mirrorText: "เหนื่อยล้ามาไม่น้อยเลยช่วงนี้" },
+    { value: 4, label: "เหนื่อยและหนักมากจริง ๆ", emoji: "🌧️", mirrorText: "แบกความเหนื่อยมาหนักมากจริง ๆ ในวันนี้" },
+  ];
 
   const RESULT_ARCHETYPES = {
     moon: {
@@ -178,29 +245,113 @@
     },
   };
 
+  // --- Helper: ค้นหาและจัดรูปแบบคำตอบให้ปลอดภัยเสมอ ไม่ว่าจะถูกส่งมาแบบ object/array/id/customText/skip ---
+  function extractAnswerEntry(answers, q) {
+    if (!answers) return null;
+    if (Array.isArray(answers)) {
+      const byObj = answers.find((a) => a && typeof a === "object" && a.questionId === q.id);
+      if (byObj) return byObj;
+      const idx = ALL_QUESTIONS.indexOf(q);
+      if (idx >= 0 && answers[idx] !== undefined) return answers[idx];
+      const dIdx = DEEP_QUESTIONS.indexOf(q);
+      if (dIdx >= 0 && answers.length === 4 && answers[dIdx] !== undefined) return answers[dIdx];
+      return null;
+    }
+    if (typeof answers === "object") {
+      return answers[q.id] !== undefined ? answers[q.id] : null;
+    }
+    return null;
+  }
+
+  function resolveAnswerInfo(q, raw) {
+    if (raw === null || raw === undefined) return { skipped: true };
+    if (typeof raw === "object" && raw.skipped) return { skipped: true };
+    if (typeof raw === "object" && typeof raw.customText === "string" && raw.customText.trim()) {
+      return { customText: raw.customText.trim(), archetypeTrait: raw.archetypeTrait || null };
+    }
+    if (typeof raw === "object" && typeof raw.text === "string" && raw.text.trim() && !raw.mirrorPhrase) {
+      return { customText: raw.text.trim(), archetypeTrait: raw.archetypeTrait || null };
+    }
+    if (typeof raw === "object" && raw.mirrorPhrase) {
+      return { choice: raw };
+    }
+    if (typeof raw === "number" && q.choices[raw]) {
+      return { choice: q.choices[raw] };
+    }
+    if (typeof raw === "string") {
+      const byId = q.choices.find((c) => c.id === raw);
+      if (byId) return { choice: byId };
+      const byLabel = q.choices.find((c) => c.label === raw);
+      if (byLabel) return { choice: byLabel };
+      if (raw.trim()) return { customText: raw.trim() };
+    }
+    if (typeof raw === "object") {
+      if (raw.choice && raw.choice.mirrorPhrase) return { choice: raw.choice };
+      if (raw.choiceId) {
+        const found = q.choices.find((c) => c.id === raw.choiceId);
+        if (found) return { choice: found };
+      }
+      if (typeof raw.choiceIndex === "number" && q.choices[raw.choiceIndex]) {
+        return { choice: q.choices[raw.choiceIndex] };
+      }
+    }
+    return { skipped: true };
+  }
+
+  function trimText(str, maxLen = 72) {
+    if (!str) return "";
+    const clean = String(str).replace(/\s+/g, " ").trim();
+    return clean.length > maxLen ? clean.slice(0, maxLen).trim() + "…" : clean;
+  }
+
+  // --- ข้อมูล Love Maps (Specificity Rule) และ Unfinished Gratitude ---
+  // แนะนำให้แก้เป็นนิสัย คำพูด หรือเหตุการณ์จริงของคุณกับแฟน!
+  const LOVE_MAP_NOTES = [
+    "เค้าสังเกตเสมอเลยนะว่าเวลาเธอเหนื่อย เธอมักจะเงียบลงนิดหน่อยและพยายามฝืนยิ้มเพื่อไม่ให้คนรอบข้างเป็นห่วง",
+    "เค้าชอบความใส่ใจเรื่องเล็ก ๆ ของเธอ เวลาเธอจำรายละเอียดอะไรเล็กน้อยได้โดยที่ไม่มีใครขอ มันน่ารักมากจริง ๆ",
+    "ทุกครั้งที่เธอยอมผ่อนลมหายใจและหัวเราะออกมาอย่างสบายใจ นั่นคือช่วงเวลาที่เค้าอยากปกป้องไว้ที่สุดเลย",
+  ];
+
+  const UNFINISHED_GRATITUDE =
+    "ขอบคุณสำหรับทุกอย่างที่เธออดทนและทำเพื่อเราตลอดทั้งปีนี้นะ และถ้ามีวันไหนที่เค้าเผลอละเลยหรือใจร้อนไปบ้าง เค้าขอโทษจริง ๆ... คืนนี้อยากเริ่มปีหน้าด้วยการดูแลหัวใจเธอให้ดีกว่าเดิมนะ";
+
   window.STORY_CONFIG = {
     // --- ข้อมูลหลัก ---
-    partnerName: "คนเก่งของเค้า", // ชื่อเรียกแฟน
+    partnerName: "คนเก่งของเค้า", // ชื่อเรียกแฟน (ค่าเริ่มต้นถ้าไม่ได้พิมพ์ใหม่ใน Act I)
     senderName: "เค้าเอง",          // ชื่อผู้ให้ (แสดงท้ายจดหมาย)
-    anniversaryStart: "2025-12-24", // วันเริ่มคบ (รูปแบบ YYYY-MM-DD) ถ้าไม่ต้องการนับวันให้ใส่ ""
+    anniversaryStart: "2025-12-24", // วันเริ่มคบ (YYYY-MM-DD)
 
-    // --- Act I: เปิดเรื่องกลางคืนฤดูหนาว ---
+    // --- Act I: ห้องวางสัมภาระ & พิธีกรรม (Ritual Safety + Name + Check-in + Settle Hold) ---
     act1: {
       eyebrow: "คืนหนึ่งในฤดูหนาว",
-      lines: [
-        "คืนนี้ลมข้างนอกหนาวกว่าทุกวันเลยนะ...",
-        "ลองวางนิ้วลงบนความมืดเบา ๆ สิ",
-        "ดูสิว่าความอุ่นจากมือเธอจะปลุกอะไรขึ้นมา",
-      ],
-      touchHint: "แตะหน้าจอเบา ๆ เพื่อเริ่มเรื่อง",
+      durationHint: "ขอเวลาให้ตัวเองเงียบ ๆ สัก 7 นาทีนะ",
+      soundReminder: "ใส่หูฟัง เปิดเสียง และอย่าลืมปลดปุ่มปิดเสียงข้างเครื่องด้วยนะ",
+      safetyNote: "พื้นที่นี้ไม่มีการตรวจข้อสอบ ข้อไหนไม่อยากตอบ กดข้ามได้เลยนะ",
+      namePrompt: "คืนนี้อยากให้เรียกเธอว่าอะไรดี?",
+      defaultName: "คนเก่งของเค้า",
+      startBtn: "เปิดเสียงและเริ่มเดินทาง",
+      checkinPrompt: "ก่อนเริ่ม... วันนี้หัวใจของเธอหนักหรือเบาแค่ไหน?",
+      checkinLevels: CHECKIN_LEVELS,
+      settlePrompt: "กดค้างไว้เบา ๆ 3 วินาที... ค่อย ๆ วางสัมภาระของวันนี้ลงตรงนี้ก่อนนะ",
+      settleDone: "วางลงเรียบร้อยแล้ว... หายใจเข้าลึก ๆ นะ",
     },
 
-    // --- Act II: คำถามจิตวิทยาแสนอบอุ่น 4 ข้อ (เชื่อมกับ 3D Morph ทั้ง 4 แบบ) ---
-    questions: QUESTIONS,
+    // --- Act II: อุ่นเครื่องด้วยความทรงจำ & สัมผัส ---
+    warmupQuestions: WARMUP_QUESTIONS,
+    rubMemory: {
+      eyebrow: "ความทรงจำใต้เกล็ดหิมะ",
+      instruction: "ใช้นิ้วค่อย ๆ ถูเกล็ดน้ำแข็งบนกระจกออกสิ",
+      src: "photos/memory_rub.jpg", // วางรูปความทรงจำอุ่น ๆ ไว้ที่ photos/memory_rub.jpg (ไม่บังคับ)
+      fallbackArt: "starry-walk",
+      date: "ช่วงเวลาที่อยากเก็บไว้",
+      caption: "ในคืนหนาว ๆ แค่มีภาพนี้ก็อุ่นขึ้นทันทีเลย",
+      whisper: "บางความทรงจำไม่ได้เสียงดัง... แต่มันอุ่นอยู่ในใจได้นานมากเลยนะ",
+    },
 
-    // --- Act III: กดค้างไว้กลางหัวใจ 3D เพื่อรักษาความอบอุ่น ---
-    act3: {
-      eyebrow: "บททดสอบเล็ก ๆ ของความอบอุ่น",
+    // --- Act III: ห้องคุยกับตัวเองผ่านอุปมา + กดค้างประคองหัวใจ ---
+    deepQuestions: DEEP_QUESTIONS,
+    act3Hold: {
+      eyebrow: "ประคองแสงอุ่น",
       intro: "บางสิ่งที่สำคัญที่สุด มักจะเปราะบางกว่าที่เราคิด...",
       instruction: "กดค้างไว้กลางหัวใจ เพื่อกอดแสงนี้ไม่ให้ปลิวหายไปนะ",
       holdingLines: [
@@ -211,46 +362,115 @@
       completeLine: "ขอบคุณที่ไม่ปล่อยมือนะ",
     },
 
-    // --- Act IV: ช่วงเวลาสะท้อนใจ (Mirror Reveal) เหนือ Golden Christmas Vortex ---
+    // --- Love Maps & Unfinished Gratitude (แก้ให้เป็นเรื่องจริงของคุณทั้งคู่ได้เลย!) ---
+    loveMapNotes: LOVE_MAP_NOTES,
+    unfinishedGratitude: UNFINISHED_GRATITUDE,
+
+    // --- Act IV: ความเงียบ → กระจกสะท้อนใจ (Mirror Reveal) ---
     act4: {
       hesitationLine: "เมื่อกี้เธอหยุดคิดอยู่แป๊บนึงเลยนะ... ไม่เป็นไรเลย",
-      buildMirrorLines(answers, hesitated) {
-        const [a1, a2, a3, a4] = normalizeAnswers(answers);
+      buildMirrorLines(state) {
+        const safe = state && typeof state === "object" ? state : {};
+        const name =
+          typeof safe.playerName === "string" && safe.playerName.trim()
+            ? safe.playerName.trim()
+            : window.STORY_CONFIG.partnerName;
+        const levelIdx =
+          typeof safe.checkinLevel === "number" && CHECKIN_LEVELS[safe.checkinLevel]
+            ? safe.checkinLevel
+            : 2;
+        const checkin = CHECKIN_LEVELS[levelIdx];
+        const hesitated = Boolean(safe.hesitated);
+        const answers = safe.answers;
+
+        const w2 = resolveAnswerInfo(WARMUP_QUESTIONS[1], extractAnswerEntry(answers, WARMUP_QUESTIONS[1]));
+        const d1 = resolveAnswerInfo(DEEP_QUESTIONS[0], extractAnswerEntry(answers, DEEP_QUESTIONS[0]));
+        const d2 = resolveAnswerInfo(DEEP_QUESTIONS[1], extractAnswerEntry(answers, DEEP_QUESTIONS[1]));
+        const d3 = resolveAnswerInfo(DEEP_QUESTIONS[2], extractAnswerEntry(answers, DEEP_QUESTIONS[2]));
+        const d4 = resolveAnswerInfo(DEEP_QUESTIONS[3], extractAnswerEntry(answers, DEEP_QUESTIONS[3]));
+
         const lines = [];
 
+        // 1. สะท้อนชื่อ & ระดับความหนักใจจาก Act I
+        lines.push(`${name}... ตอนเริ่มต้นเธอเล่าให้ฟังว่า "${checkin.mirrorText}"`);
+
+        // 2. สะท้อนช่วงหยุดคิด (ถ้ามี)
         if (hesitated) {
           lines.push(this.hesitationLine);
         }
 
-        lines.push(`เวลาที่เหนื่อย... เธอมักจะ${a1.mirrorPhrase}`);
-        lines.push(`สิ่งที่เธออยากเก็บรักษาไว้ที่สุด คือ${a2.mirrorPhrase}`);
-        lines.push(`และถ้าต้องผ่านคืนที่หนาว เธอเลือกพก${a3.mirrorPhrase}`);
-        lines.push(`ส่วนเรื่องใจดีกับตัวเอง เธอบอกว่า${a4.mirrorPhrase}`);
-        lines.push(
-          "จริง ๆ แล้ว... เกมนี้ไม่ได้แค่อยากรู้จักเธอนะ แต่อยากบอกเธอว่าเค้ามองเห็นทุกอย่างนั้นเสมอ"
-        );
-        lines.push("คืนนี้ไม่ต้องเข้มแข็งคนเดียวอีกแล้วนะ...");
+        // 3. สะท้อนคำตอบจริงของเธอใน Act II & III (รองรับทั้ง choice, customText และ skip!)
+        if (d1.customText) {
+          lines.push(`เรื่องความเหนื่อยที่เธอแบกไว้ เธอเขียนบอกไว้ว่า "${trimText(d1.customText)}"`);
+        } else if (d1.choice) {
+          lines.push(`ความเหนื่อยตลอดปีนี้ของเธอ เหมือน${d1.choice.mirrorPhrase}`);
+        } else if (w2.choice) {
+          lines.push(`ในความทรงจำที่ดีที่สุด เธอยังเก็บ${w2.choice.mirrorPhrase}`);
+        }
+
+        if (d2.customText) {
+          lines.push(`ในห้องลับของเธอ เธอแค่อยาก "${trimText(d2.customText)}"`);
+        } else if (d2.choice) {
+          lines.push(`ถ้าได้พักในห้องลับที่ไม่มีใครมารบกวน เธอคงเลือก${d2.choice.mirrorPhrase}`);
+        }
+
+        if (d3.customText) {
+          lines.push(`คำที่เธออยากบอกตัวเองคือ "${trimText(d3.customText)}"`);
+        } else if (d3.choice) {
+          lines.push(`และเรื่องใจดีกับตัวเอง เธอบอกว่า${d3.choice.mirrorPhrase}`);
+        }
+
+        if (d4.customText) {
+          lines.push(`หัวใจของเธอฝากบอกเบา ๆ ว่า "${trimText(d4.customText)}"`);
+        } else if (d4.choice) {
+          lines.push(`สิ่งที่หัวใจเธออยากบอกที่สุด คือ${d4.choice.mirrorPhrase}`);
+        }
+
+        // 4. Love Map (Specificity Rule) — พิสูจน์ว่าเค้ามองเห็นเธอจริง ๆ
+        const pickedNote = LOVE_MAP_NOTES[levelIdx % LOVE_MAP_NOTES.length] || LOVE_MAP_NOTES[0];
+        lines.push(`จริง ๆ แล้ว... เกมนี้ไม่ได้แค่อยากถามเธอนะ ${pickedNote}`);
+
+        // 5. Unfinished Gratitude & gentle apology
+        lines.push(UNFINISHED_GRATITUDE);
+
+        // 6. Climax landing -> 24 & 25 Dec reveal!
+        lines.push(`คืนนี้ไม่ต้องเข้มแข็งคนเดียวอีกแล้วนะ ${name}...`);
         lines.push("สุขสันต์วันครบรอบวันที่ 24 และคริสต์มาสวันที่ 25 นะ ♡");
 
         return lines;
       },
     },
 
-    // --- Act V: พื้นที่พักใจ 3D (ต้นคริสต์มาส / กุหลาบ / หัวใจ + ลูกแก้วความทรงจำ + จดหมาย) ---
+    // --- Act V: ห้องตกผลึก (1-Word Crystallization) ---
+    crystallize: {
+      eyebrow: "ก่อนก้าวเข้าสู่ปีต่อไปด้วยกัน",
+      prompt: "สำหรับปีต่อไปของเรา มี 1 คำ หรือ 1 เรื่องเล็ก ๆ อะไรไหมที่เธออยากพาไปด้วยกัน?",
+      placeholder: "พิมพ์ 1 คำของเธอ หรือเลือกด้านล่าง...",
+      chips: [
+        "ความสบายใจ",
+        "อยู่ข้างกันไปนาน ๆ",
+        "ใจดีกับตัวเองมากขึ้น",
+        "กินของอร่อยด้วยกัน",
+      ],
+      confirmBtn: "เก็บคำนี้ไว้ด้วยกัน ✦",
+    },
+
+    // --- Act V: 3D Sanctuary + Keepsake Card + Full Letter ---
     act5: {
       badge: "24 • 25 ธันวาคม",
       subtitle: "หมุน 360° หรือลองซูมเข้าไปดูใกล้ ๆ สิ",
       resultCardTitle: "ผลลัพธ์หัวใจของเธอในคืนนี้",
+      keepsakeClosing: "ปิดหน้าจอแล้วหันมากอดกันในชีวิตจริงนะ ♡",
 
       buildResultSummary(answers) {
-        const picked = normalizeAnswers(answers);
         const counts = { moon: 0, hearth: 0, bloom: 0, star: 0 };
-        picked.forEach((c) => {
-          const trait = c && c.archetypeTrait;
+        DEEP_QUESTIONS.forEach((q) => {
+          const info = resolveAnswerInfo(q, extractAnswerEntry(answers, q));
+          const trait = (info.choice && info.choice.archetypeTrait) || info.archetypeTrait;
           if (trait && counts[trait] !== undefined) counts[trait] += 1;
         });
         let topTrait = "hearth";
-        let best = -1;
+        let best = 0;
         for (const [k, v] of Object.entries(counts)) {
           if (v > best) {
             best = v;
@@ -270,7 +490,6 @@
       letterSignoff: "รักเธอเสมอในทุกฤดูหนาว ❄️♡",
 
       // ลูกแก้วความทรงจำ 4 ดวงริมจอ (ไม่บังโมเดล 3D ตรงกลาง!)
-      // mode: "illustrated" | "photo" | "peek" (ถ้ายังไม่มีไฟล์ใน photos/ จะสลับเป็น fallbackArt อัตโนมัติ)
       memoryOrbs: [
         {
           id: "orb-starry",
@@ -335,8 +554,7 @@
         "My Favorite Gift",
       ],
 
-      // --- เพลงพื้นหลัง (ถ้าเว้นว่าง "" ระบบจะบรรเลงเพลงสังเคราะห์ปรับตามอารมณ์ 3 โหมดให้อัตโนมัติ) ---
-      // ถ้าอยากใช้เพลง MP3 ของตัวเอง ให้นำไฟล์ไปวางในโฟลเดอร์โปรเจกต์แล้วใส่ path เช่น "music/song.mp3"
+      // --- เพลงพื้นหลัง (ถ้าเว้นว่าง "" ระบบจะบรรเลงเพลงสังเคราะห์ปรับตามอารมณ์ 3 โหมด + จังหวะเงียบก่อนเฉลย) ---
       customAudioSrc: "",
     },
   };

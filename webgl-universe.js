@@ -53,8 +53,9 @@
     uniform float uDpr;
     uniform float uFov;
     uniform float uOffsetY;     // CSS pixel shift upward (+ = up)
-    uniform float uSolidMode;   // 1.0 for Usahana opaque plush look, 0.0 additive
+    uniform float uSolidMode;   // 1.0 for thick velvety depth-tested Rose/Usahana/Heart, 0.0 additive
     uniform float uHeartBoost;  // [0..1] richer lush glow on 3D Heart (Act III & showcase)
+    uniform float uSettle;      // [0..1] Act I Beat 1C "วางสัมภาระ" calming snow settle
 
     varying vec3 vColor;
     varying float vAlpha;
@@ -79,9 +80,19 @@
         p *= (1.0 + swirlAmt * 0.22);
       }
 
+      // Act I "วางสัมภาระ" calming settle ritual: particles drift peacefully downward & calm
+      if (uSettle > 0.001) {
+        float sEase = uSettle * uSettle * (3.0 - 2.0 * uSettle);
+        float drop = sEase * (0.28 + 0.85 * fract(aSeed * 9.17));
+        p.y -= drop;
+        p.x *= (1.0 + sEase * 0.22);
+        p.z *= (1.0 + sEase * 0.22);
+        p.x += sin(uTime * 0.65 + aSeed * 18.0) * 0.08 * sEase;
+      }
+
       // Gentle ambient breathing motion (keeps crisp silhouettes intact)
       float breath = sin(uTime * 1.35 + aSeed * 6.2831853);
-      p.y += breath * 0.020 * (1.0 - uSolidMode * 0.65);
+      p.y += breath * 0.020 * (1.0 - uSolidMode * 0.72);
 
       // Heartbeat pulse (Act III & Act V Heart)
       p *= (1.0 + uPulse);
@@ -151,22 +162,24 @@
       vec3 col = mix(c, c * tint, 0.55 * (1.0 - uSolidMode * 0.75));
       col += vec3(0.45, 0.30, 0.10) * (touchGlow * 0.6 + uBurst * 0.55);
 
-      // Subtle twinkle
+      // Subtle twinkle + gentle 3D depth shading on solid sculptural targets (Rose/Heart/Usahana)
       float tw = 0.82 + 0.24 * sin(uTime * (2.0 + aSeed * 2.5) + aSeed * 25.13);
-      float lumBoost = 1.0 + uHeartBoost * 0.26;
-      vColor = clamp(col * lumBoost * (uSolidMode > 0.5 ? 1.0 : tw), 0.0, 1.45);
+      float lumBoost = 1.0 + uHeartBoost * 0.16;
+      float depthShade = mix(1.0, clamp(mix(0.84, 1.12, smoothstep(6.9, 4.1, depth)), 0.82, 1.12), uSolidMode);
+      vColor = clamp(col * lumBoost * depthShade * (uSolidMode > 0.5 ? 1.0 : tw), 0.0, 1.40);
 
-      float baseSize = (uSolidMode > 0.5 ? 3.25 : 2.15) * (1.0 + uHeartBoost * 0.30);
-      float zoomScale = mix(1.0, min(uZoom * 0.65 + 0.35, 3.0), clamp((uZoom - 1.0) / 4.0, 0.0, 1.0));
-      float pt = baseSize * (5.2 / max(depth, 1.4)) * zoomScale * uDpr;
-      // Add subtle larger bokeh sparkle to ~6% of particles
-      if (aSeed > 0.94 && uSolidMode < 0.5) pt *= 1.65;
-      gl_PointSize = clamp(pt, 1.6 * uDpr, 13.0 * uDpr);
+      // Generous thick velvety disc sizes for solid Rose/Usahana/Heart (~3.8-5.6px @1x)
+      float baseSize = uSolidMode > 0.5 ? (3.85 + uHeartBoost * 0.55) : 2.30;
+      float zoomScale = mix(1.0, min(uZoom * 0.72 + 0.30, 3.8), clamp((uZoom - 1.0) / 4.0, 0.0, 1.0));
+      float pt = baseSize * (5.3 / max(depth, 1.4)) * zoomScale * uDpr;
+      // Add subtle larger bokeh sparkle to ~5% of additive stardust particles
+      if (aSeed > 0.95 && uSolidMode < 0.5) pt *= 1.55;
+      gl_PointSize = clamp(pt, 1.8 * uDpr, 22.0 * uDpr);
 
-      float fadeOut = 1.0 - uDisperse * 0.28;
-      float baseAlpha = uSolidMode > 0.5 ? 1.0 : ((0.40 + 0.22 * tw) * (1.0 + uHeartBoost * 0.38));
-      vAlpha = min(baseAlpha * fadeOut, 0.95);
-      vSoft = uSolidMode > 0.5 ? 0.15 : 0.48;
+      float fadeOut = 1.0 - uDisperse * 0.22 - uSettle * 0.18;
+      float baseAlpha = uSolidMode > 0.5 ? 0.98 : ((0.44 + 0.24 * tw) * (1.0 + uHeartBoost * 0.30));
+      vAlpha = clamp(baseAlpha * fadeOut, 0.18, 1.0);
+      vSoft = uSolidMode > 0.5 ? 0.14 : 0.48;
     }
   `;
 
@@ -183,8 +196,9 @@
       if (r > 0.49) discard;
 
       if (vSoft < 0.25) {
-        // Solid plush depth-tested disc for Usahana (zero seam, vibrant pastel!)
-        vec3 solidCol = vColor * (0.94 + 0.10 * (1.0 - r * 1.4));
+        // Thick velvety depth-tested circular disc for Rose, Usahana & Heart!
+        float rim = smoothstep(0.49, 0.16, r);
+        vec3 solidCol = vColor * (0.90 + 0.14 * rim);
         gl_FragColor = vec4(clamp(solidCol, 0.0, 1.0), 1.0);
         return;
       }
@@ -287,10 +301,11 @@
       this.targetPanX = 0.0;
       this.targetPanY = 0.0;
 
-      // Act III hold-heart state
+      // Act III hold-heart & Act I settle states
       this.holdActive = false;
       this.holdProgress = 0.0;
       this.holdCompleted = false;
+      this.settleProgress = 0.0;
       this.disperse = 0.0;
       this.burst = 0.0;
 
@@ -438,6 +453,7 @@
         uOffsetY: gl.getUniformLocation(this.prog, "uOffsetY"),
         uSolidMode: gl.getUniformLocation(this.prog, "uSolidMode"),
         uHeartBoost: gl.getUniformLocation(this.prog, "uHeartBoost"),
+        uSettle: gl.getUniformLocation(this.prog, "uSettle"),
       };
     }
 
@@ -666,15 +682,25 @@
         this.holdActive = false;
         this.holdProgress = 0.0;
         this.holdCompleted = false;
-        this.disperse = 0.36;
+        this.disperse = 0.34;
         this.burst = 0.0;
+        this.settleProgress = 0.0;
         this.targetZoom = 1.0;
         this.targetPanX = 0.0;
         this.targetPanY = 0.0;
         this.targetPitch = 0.05;
+      } else if (this.mode === "settle") {
+        this.disperse = 0.0;
+        this.holdActive = false;
+        this.settleProgress = 0.0;
+        this.targetZoom = 1.0;
+        this.targetPanX = 0.0;
+        this.targetPanY = 0.0;
+        this.targetPitch = 0.06;
       } else if (this.mode === "vortex") {
         this.disperse = 0.0;
         this.holdActive = false;
+        this.settleProgress = 0.0;
         this.targetZoom = 1.0;
         this.targetPanX = 0.0;
         this.targetPanY = 0.0;
@@ -682,10 +708,12 @@
       } else if (this.mode === "showcase") {
         this.disperse = 0.0;
         this.holdActive = false;
+        this.settleProgress = 0.0;
         this.targetPitch = 0.08;
       } else {
         this.disperse = 0.0;
         this.holdActive = false;
+        this.settleProgress = 0.0;
         this.targetZoom = 1.0;
         this.targetPanX = 0.0;
         this.targetPanY = 0.0;
@@ -701,6 +729,13 @@
 
     getHoldProgress() {
       return this.holdProgress;
+    }
+
+    setSettleProgress(p) {
+      this.settleProgress = clamp(Number(p) || 0, 0.0, 1.0);
+      if (this.ready && !this.paused && !this._rafId) {
+        this._scheduleLoop();
+      }
     }
 
     spawnSpark(normX, normY) {
@@ -752,7 +787,7 @@
       this.targetA = idx;
       this.targetB = idx;
       this.morphProgress = 1.0;
-      this.solidBlend = idx === 3 ? 1.0 : 0.0;
+      this.solidBlend = (idx === 1 || idx === 3 || idx === 4) ? 1.0 : 0.0;
       this.zoom = clamp(Number(zoom) || 1.0, 1.0, 9.0);
       this.targetZoom = this.zoom;
       this.yaw = Number(yaw) || 0.0;
@@ -828,9 +863,10 @@
             this.morphProgress = clamp((now - this.morphStartMs) / this.morphDurationMs, 0.0, 1.0);
           }
 
-          // Smooth opaque pastel blend specifically for Usahana (target 3)
-          const wantSolid = this.targetB === 3 && this.morphProgress > 0.35 ? 1.0 : 0.0;
-          this.solidBlend += (wantSolid - this.solidBlend) * (1.0 - Math.pow(0.015, dt));
+          // Smooth velvety depth-tested solid blend for Rose (1), Usahana (3), and Heart (4)!
+          const isSolidTarget = (this.targetB === 1 || this.targetB === 3 || this.targetB === 4);
+          const wantSolid = (isSolidTarget && this.morphProgress > 0.25) ? 1.0 : 0.0;
+          this.solidBlend += (wantSolid - this.solidBlend) * (1.0 - Math.pow(0.012, dt));
 
           // Warmth lerp
           this.warmth += (this.targetWarmth - this.warmth) * (1.0 - Math.pow(0.02, dt));
@@ -1011,6 +1047,7 @@
       gl.uniform1f(this.loc.uSolidMode, this.solidBlend);
       const heartBoost = (this.mode === "hold-heart" || this.targetB === 4) ? (0.65 + 0.35 * this.holdProgress) : 0.0;
       gl.uniform1f(this.loc.uHeartBoost, heartBoost);
+      gl.uniform1f(this.loc.uSettle, this.mode === "settle" ? this.settleProgress : 0.0);
 
       gl.drawArrays(gl.POINTS, 0, this.count);
 
