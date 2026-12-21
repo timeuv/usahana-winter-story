@@ -1,87 +1,63 @@
 /**
- * audio-box.js
+ * audio-box.js (V2 — 3-Mood Adaptive Emotional Web Audio Synthesizer)
  * =====================================================================
- * กล่องดนตรีคริสต์มาสแบบ Web Audio API (ไม่ต้องพึ่งไฟล์เสียงภายนอก!)
- * - บรรเลงทำนองกล่องดนตรี "Silent Night" แสนอบอุ่นวนซ้ำอย่างนุ่มนวล
- * - ปลอดภัยบน iOS Safari เมื่อเรียก start() จากการแตะหน้าจอของผู้ใช้
- * - หากผู้ใช้กำหนด STORY_CONFIG.customAudioSrc จะเล่นไฟล์เสียงนั้นแทนอัตโนมัติ
+ * ระบบเสียงดนตรีปรับอารมณ์ตามจังหวะของนิทาน 3 โหมด (ไม่ต้องพึ่งไฟล์เสียงภายนอก!)
+ *   - 'winter'    (Act I–II):   Am9 → Fmaj7 → Csus2 → Em7 อะคูสติก celesta-piano เบา ๆ ชวนฝัน
+ *   - 'heartbeat' (Act III):    เพิ่มจังหวะหัวใจ lub-dub อุ่น ๆ ที่แน่นและเร็วขึ้นตาม setHoldIntensity(0..1)
+ *   - 'climax'    (Act IV–V):   คลี่คลายสู่เมเจอร์อันอบอุ่น C → G/B → Am7 → Fmaj7 → G → C พร้อมทำนองคริสต์มาส
+ * - ปลอดภัยบน iOS Safari เมื่อเรียก start() จากการแตะหน้าจอครั้งแรกของผู้ใช้
+ * - หากผู้ใช้กำหนด STORY_CONFIG.act5.customAudioSrc (หรือ root customAudioSrc) จะเล่นไฟล์นั้นแทนอัตโนมัติ
  * =====================================================================
  */
 
 (function () {
-  const NOTE = {
-    C3: 130.81,
-    F3: 174.61,
-    G3: 196.0,
-    C4: 261.63,
-    D4: 293.66,
-    E4: 329.63,
-    F4: 349.23,
-    G4: 392.0,
-    A4: 440.0,
-    B4: 493.88,
-    C5: 523.25,
-    D5: 587.33,
-    E5: 659.25,
-    F5: 698.46,
-    G5: 783.99,
-    A5: 880.0,
-    C6: 1046.5,
+  const N = {
+    A2: 110.0, B2: 123.47,
+    C3: 130.81, D3: 146.83, E3: 164.81, F3: 174.61, G3: 196.0, A3: 220.0, B3: 246.94,
+    C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.0, A4: 440.0, B4: 493.88,
+    C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880.0, B5: 987.77,
+    C6: 1046.5, D6: 1174.66, E6: 1318.51,
   };
 
-  // Gentle 6/8 lullaby arrangement of "Silent Night" (24 measures)
-  // Each entry: [timeInEighths, melodyFreq, bassFreqOrNull, vel]
-  const BEAT_SEC = 0.44;
-  const LOOP_BEATS = 72;
-  const MELODY_SCORE = [
-    // Phrase 1: Silent night, holy night
-    [0, NOTE.G4, NOTE.C3, 0.9], [1.5, NOTE.A4, null, 0.72], [2, NOTE.G4, NOTE.G3, 0.78], [3, NOTE.E4, NOTE.C4, 0.84],
-    [6, NOTE.G4, NOTE.C3, 0.86], [7.5, NOTE.A4, null, 0.72], [8, NOTE.G4, NOTE.G3, 0.76], [9, NOTE.E4, NOTE.C4, 0.82],
-    // Phrase 2: All is calm, all is bright
-    [12, NOTE.D5, NOTE.G3, 0.92], [15, NOTE.D5, null, 0.78], [16, NOTE.B4, NOTE.G3, 0.86],
-    [18, NOTE.C5, NOTE.C3, 0.92], [21, NOTE.C5, null, 0.78], [22, NOTE.G4, NOTE.C4, 0.76],
-    // Phrase 3: Round yon virgin, mother and child
-    [24, NOTE.A4, NOTE.F3, 0.9], [27, NOTE.A4, null, 0.76],
-    [28, NOTE.C5, NOTE.F3, 0.86], [29.5, NOTE.B4, null, 0.72], [30, NOTE.A4, NOTE.C4, 0.76],
-    [31, NOTE.G4, NOTE.C3, 0.88], [32.5, NOTE.A4, null, 0.74], [33, NOTE.G4, NOTE.G3, 0.76], [34, NOTE.E4, NOTE.C4, 0.82],
-    // Phrase 4: Holy infant so tender and mild
-    [36, NOTE.A4, NOTE.F3, 0.88], [39, NOTE.A4, null, 0.76],
-    [40, NOTE.C5, NOTE.F3, 0.88], [41.5, NOTE.B4, null, 0.72], [42, NOTE.A4, NOTE.C4, 0.76],
-    [43, NOTE.G4, NOTE.C3, 0.88], [44.5, NOTE.A4, null, 0.74], [45, NOTE.G4, NOTE.G3, 0.76], [46, NOTE.E4, NOTE.C4, 0.82],
-    // Phrase 5: Sleep in heavenly peace
-    [48, NOTE.D5, NOTE.G3, 0.92], [51, NOTE.D5, null, 0.8],
-    [52, NOTE.F5, NOTE.G3, 0.94], [53.5, NOTE.D5, null, 0.78], [54, NOTE.B4, NOTE.G3, 0.78],
-    [55, NOTE.C5, NOTE.C3, 0.94], [58, NOTE.E5, NOTE.G3, 0.92],
-    // Phrase 6: Sleep in heavenly peace (warm cadence)
-    [61, NOTE.C5, NOTE.C3, 0.86], [62.5, NOTE.G4, null, 0.76], [63, NOTE.E4, NOTE.C4, 0.78],
-    [64, NOTE.G4, NOTE.G3, 0.86], [65.5, NOTE.F4, null, 0.74], [66, NOTE.D4, NOTE.G3, 0.76],
-    [67, NOTE.C4, NOTE.C3, 0.92], [69, NOTE.E4, NOTE.G3, 0.56], [70, NOTE.G4, NOTE.C4, 0.52],
+  // --- Mood 1: Winter (sparse, dreamy, slightly melancholic minor/sus2) ---
+  // Am9 -> Fmaj7 -> Csus2 -> Em7 (4 bars × 3.2s = 12.8s loop)
+  const WINTER_CHORDS = [
+    { bass: N.A2, arp: [N.E3, N.B3, N.C4, N.G4], mel: [[1.1, N.E5], [2.2, N.D5]] },
+    { bass: N.F3, arp: [N.C4, N.E4, N.A4, N.C5], mel: [[1.2, N.A4], [2.3, N.G4]] },
+    { bass: N.C3, arp: [N.G3, N.D4, N.E4, N.G4], mel: [[1.0, N.D5], [2.1, N.C5]] },
+    { bass: N.E3, arp: [N.B3, N.D4, N.G4, N.B4], mel: [[1.3, N.B4], [2.4, N.A4]] },
   ];
 
-  // Subtle shimmering music-box arpeggios layered softly on measure downbeats
-  const ARPEGGIOS = [
-    [1, NOTE.E5], [4, NOTE.G4], [7, NOTE.C5], [10, NOTE.E5],
-    [13, NOTE.F4], [19, NOTE.G4], [25, NOTE.C5], [31, NOTE.C5],
-    [37, NOTE.C5], [43, NOTE.E5], [49, NOTE.G4], [56, NOTE.G5],
-    [61, NOTE.E5], [67, NOTE.C5],
+  // --- Mood 3: Climax (lush, heartwarming major Christmas lullaby resolution!) ---
+  // C -> G/B -> Am7 -> Fmaj7 -> G -> C (6 bars × 2.8s = 16.8s loop)
+  const CLIMAX_CHORDS = [
+    { bass: N.C3, arp: [N.G3, N.C4, N.E4, N.G4, N.C5], mel: [[0.0, N.G5], [0.95, N.A5], [1.4, N.G5], [1.9, N.E5]] },
+    { bass: N.B2, arp: [N.G3, N.D4, N.G4, N.B4, N.D5], mel: [[0.0, N.D5], [1.0, N.G5], [1.85, N.B4]] },
+    { bass: N.A2, arp: [N.E3, N.G3, N.C4, N.E4, N.G4], mel: [[0.0, N.C5], [0.95, N.D5], [1.8, N.E5]] },
+    { bass: N.F3, arp: [N.C4, N.E4, N.A4, N.C5, N.E5], mel: [[0.0, N.A5], [1.0, N.G5], [1.85, N.F5]] },
+    { bass: N.G3, arp: [N.D4, N.G4, N.B4, N.D5, N.F5], mel: [[0.0, N.D5], [0.95, N.E5], [1.85, N.F5]] },
+    { bass: N.C3, arp: [N.G3, N.C4, N.E4, N.G4, N.C5], mel: [[0.0, N.E5], [1.0, N.C5], [1.9, N.G4]] },
   ];
 
   let ctx = null;
   let masterGain = null;
+  let musicFilter = null;
   let musicGain = null;
-  let delayNode = null;
+  let heartGain = null;
   let started = false;
   let muted = false;
-  let loopTimer = null;
-  let nextLoopTime = 0;
+  let mood = "winter"; // 'winter' | 'heartbeat' | 'climax'
+  let holdIntensity = 0; // 0..1
+
+  let musicTimer = null;
+  let barIndex = 0;
+  let heartTimer = null;
   let customAudio = null;
   let usingCustom = false;
 
   function ensureContext() {
     if (ctx) {
-      if (ctx.state === "suspended") {
-        ctx.resume().catch(() => {});
-      }
+      if (ctx.state === "suspended") ctx.resume().catch(() => {});
       return ctx;
     }
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -89,118 +65,215 @@
 
     ctx = new AudioCtx();
 
-    // Gentle warm lowpass filter for cozy wooden music-box tone
-    const warmthFilter = ctx.createBiquadFilter();
-    warmthFilter.type = "lowpass";
-    warmthFilter.frequency.value = 3400;
-    warmthFilter.Q.value = 0.6;
+    musicFilter = ctx.createBiquadFilter();
+    musicFilter.type = "lowpass";
+    musicFilter.frequency.value = 2300;
+    musicFilter.Q.value = 0.55;
 
     masterGain = ctx.createGain();
-    masterGain.gain.value = muted ? 0.0001 : 0.78;
+    masterGain.gain.value = muted ? 0.0001 : 0.8;
 
     musicGain = ctx.createGain();
-    musicGain.gain.value = 0.62;
+    musicGain.gain.value = 0.68;
 
-    // Soft dreamy echo tail
-    delayNode = ctx.createDelay(1.0);
-    delayNode.delayTime.value = 0.34;
-    const delayFeedback = ctx.createGain();
-    delayFeedback.gain.value = 0.28;
-    const delayWet = ctx.createGain();
-    delayWet.gain.value = 0.22;
+    heartGain = ctx.createGain();
+    heartGain.gain.value = 0.0001;
 
-    musicGain.connect(warmthFilter);
-    warmthFilter.connect(masterGain);
+    // Dreamy warm stereo-like echo tail
+    const delay = ctx.createDelay(1.0);
+    delay.delayTime.value = 0.38;
+    const feedback = ctx.createGain();
+    feedback.gain.value = 0.32;
+    const wet = ctx.createGain();
+    wet.gain.value = 0.25;
 
-    warmthFilter.connect(delayNode);
-    delayNode.connect(delayFeedback);
-    delayFeedback.connect(delayNode);
-    delayNode.connect(delayWet);
-    delayWet.connect(masterGain);
+    musicGain.connect(musicFilter);
+    musicFilter.connect(masterGain);
 
+    musicFilter.connect(delay);
+    delay.connect(feedback);
+    feedback.connect(delay);
+    delay.connect(wet);
+    wet.connect(masterGain);
+
+    heartGain.connect(masterGain);
     masterGain.connect(ctx.destination);
     return ctx;
   }
 
   function unlockIOS(audioCtx) {
     try {
-      const buffer = audioCtx.createBuffer(1, 1, 22050);
+      const buf = audioCtx.createBuffer(1, 1, 22050);
       const src = audioCtx.createBufferSource();
-      src.buffer = buffer;
+      src.buffer = buf;
       src.connect(audioCtx.destination);
       src.start(0);
     } catch (_) {
-      // Ignore unlock failures on non-iOS browsers
+      // Safe no-op
     }
   }
 
-  function playMusicBoxBell(freq, time, duration, volume, targetNode) {
-    if (!ctx || !targetNode) return;
-
-    // Fundamental pure sine
-    const osc1 = ctx.createOscillator();
-    osc1.type = "sine";
-    osc1.frequency.setValueAtTime(freq, time);
-
-    // Soft crystalline second harmonic
-    const osc2 = ctx.createOscillator();
-    osc2.type = "triangle";
-    osc2.frequency.setValueAtTime(freq * 2, time);
-
-    // Delicate bell overtone (decays fast like a music-box tine)
-    const osc3 = ctx.createOscillator();
-    osc3.type = "sine";
-    osc3.frequency.setValueAtTime(freq * 3, time);
-
-    const g1 = ctx.createGain();
-    const g2 = ctx.createGain();
-    const g3 = ctx.createGain();
-
-    g1.gain.setValueAtTime(0.0001, time);
-    g1.gain.linearRampToValueAtTime(volume, time + 0.012);
-    g1.gain.exponentialRampToValueAtTime(0.0001, time + duration);
-
-    g2.gain.setValueAtTime(0.0001, time);
-    g2.gain.linearRampToValueAtTime(volume * 0.22, time + 0.008);
-    g2.gain.exponentialRampToValueAtTime(0.0001, time + duration * 0.52);
-
-    g3.gain.setValueAtTime(0.0001, time);
-    g3.gain.linearRampToValueAtTime(volume * 0.09, time + 0.006);
-    g3.gain.exponentialRampToValueAtTime(0.0001, time + Math.min(0.45, duration * 0.35));
-
-    osc1.connect(g1).connect(targetNode);
-    osc2.connect(g2).connect(targetNode);
-    osc3.connect(g3).connect(targetNode);
-
-    const stopAt = time + duration + 0.05;
-    osc1.start(time);
-    osc2.start(time);
-    osc3.start(time);
-    osc1.stop(stopAt);
-    osc2.stop(stopAt);
-    osc3.stop(stopAt);
+  function playTone(freq, time, duration, volume, type = "sine", dest = musicGain) {
+    if (!ctx || !dest) return;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, time);
+    g.gain.setValueAtTime(0.0001, time);
+    g.gain.linearRampToValueAtTime(volume, time + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, time + duration);
+    osc.connect(g).connect(dest);
+    osc.start(time);
+    osc.stop(time + duration + 0.04);
   }
 
-  function scheduleLoop() {
-    if (!ctx || usingCustom) return;
-    const baseTime = Math.max(ctx.currentTime + 0.08, nextLoopTime);
+  // Soft celesta-piano chime (warm sine body + gentle overtone sparkle)
+  function playCelesta(freq, time, duration, volume, dest = musicGain) {
+    playTone(freq, time, duration, volume, "sine", dest);
+    playTone(freq * 2, time, duration * 0.56, volume * 0.2, "triangle", dest);
+    if (mood === "climax") {
+      playTone(freq * 3, time, Math.min(0.45, duration * 0.3), volume * 0.08, "sine", dest);
+    }
+  }
 
-    for (const [beat, mel, bass, vel] of MELODY_SCORE) {
-      const t = baseTime + beat * BEAT_SEC;
-      playMusicBoxBell(mel, t, 2.3, 0.16 * vel, musicGain);
-      if (bass) {
-        playMusicBoxBell(bass, t, 3.2, 0.085 * vel, musicGain);
+  // Warm lush pad chord swell for climax warmth
+  function playPadNote(freq, time, duration, volume) {
+    if (!ctx || !musicGain) return;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(freq, time);
+    g.gain.setValueAtTime(0.0001, time);
+    g.gain.linearRampToValueAtTime(volume, time + duration * 0.32);
+    g.gain.exponentialRampToValueAtTime(0.0001, time + duration);
+    osc.connect(g).connect(musicGain);
+    osc.start(time);
+    osc.stop(time + duration + 0.05);
+  }
+
+  function scheduleMusicBar() {
+    if (!ctx || usingCustom || !started) return;
+
+    const now = ctx.currentTime + 0.06;
+
+    if (mood === "winter" || mood === "heartbeat") {
+      const chord = WINTER_CHORDS[barIndex % WINTER_CHORDS.length];
+      const barSec = mood === "heartbeat" ? 2.9 : 3.2;
+
+      // Soft warm bass & sparse dreamy arpeggio
+      const padVol = mood === "heartbeat" ? 0.06 + holdIntensity * 0.04 : 0.05;
+      playPadNote(chord.bass, now, barSec * 1.12, padVol);
+      playPadNote(chord.bass * 2, now, barSec * 1.05, padVol * 0.55);
+
+      const arpStep = mood === "heartbeat" ? 0.42 : 0.55;
+      chord.arp.forEach((freq, i) => {
+        const vol = mood === "heartbeat" ? 0.055 + holdIntensity * 0.04 : 0.062;
+        playCelesta(freq, now + i * arpStep, 2.5, vol);
+      });
+
+      if (mood === "winter") {
+        chord.mel.forEach(([off, freq]) => {
+          playCelesta(freq, now + off, 2.7, 0.082);
+        });
+      } else if (holdIntensity > 0.25) {
+        // Warm rising shimmer while holding the heart
+        const shimmerFreq = chord.arp[chord.arp.length - 1] * 2;
+        playCelesta(shimmerFreq, now + 0.85, 1.9, 0.038 + holdIntensity * 0.045);
       }
+
+      barIndex += 1;
+      musicTimer = window.setTimeout(scheduleMusicBar, barSec * 1000);
+      return;
     }
 
-    for (const [beat, freq] of ARPEGGIOS) {
-      const t = baseTime + beat * BEAT_SEC;
-      playMusicBoxBell(freq, t, 1.5, 0.045, musicGain);
+    // Mood: 'climax' — warm major Christmas lullaby resolution!
+    const chord = CLIMAX_CHORDS[barIndex % CLIMAX_CHORDS.length];
+    const barSec = 2.85;
+
+    playPadNote(chord.bass, now, barSec * 1.18, 0.082);
+    playPadNote(chord.arp[2], now, barSec * 1.12, 0.034);
+
+    chord.arp.forEach((freq, i) => {
+      playCelesta(freq, now + i * 0.36, 2.4, 0.068);
+    });
+
+    chord.mel.forEach(([off, freq]) => {
+      playCelesta(freq, now + off, 2.3, 0.108);
+    });
+
+    barIndex += 1;
+    musicTimer = window.setTimeout(scheduleMusicBar, barSec * 1000);
+  }
+
+  function triggerHeartbeatPulse() {
+    if (!ctx || !heartGain || mood !== "heartbeat" || !started) {
+      heartTimer = null;
+      return;
     }
 
-    nextLoopTime = baseTime + LOOP_BEATS * BEAT_SEC;
-    const delayMs = Math.max(400, (nextLoopTime - ctx.currentTime - 1.2) * 1000);
-    loopTimer = window.setTimeout(scheduleLoop, delayMs);
+    const t = ctx.currentTime + 0.02;
+    const strength = 0.14 + holdIntensity * 0.22;
+
+    // Gentle low warm "lub"
+    const osc1 = ctx.createOscillator();
+    const g1 = ctx.createGain();
+    osc1.type = "sine";
+    osc1.frequency.setValueAtTime(66 + holdIntensity * 10, t);
+    osc1.frequency.exponentialRampToValueAtTime(42, t + 0.14);
+    g1.gain.setValueAtTime(0.0001, t);
+    g1.gain.linearRampToValueAtTime(strength, t + 0.02);
+    g1.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
+    osc1.connect(g1).connect(heartGain);
+    osc1.start(t);
+    osc1.stop(t + 0.26);
+
+    // Softer echo "dub"
+    const t2 = t + 0.21;
+    const osc2 = ctx.createOscillator();
+    const g2 = ctx.createGain();
+    osc2.type = "sine";
+    osc2.frequency.setValueAtTime(58 + holdIntensity * 8, t2);
+    osc2.frequency.exponentialRampToValueAtTime(38, t2 + 0.12);
+    g2.gain.setValueAtTime(0.0001, t2);
+    g2.gain.linearRampToValueAtTime(strength * 0.68, t2 + 0.018);
+    g2.gain.exponentialRampToValueAtTime(0.0001, t2 + 0.2);
+    osc2.connect(g2).connect(heartGain);
+    osc2.start(t2);
+    osc2.stop(t2 + 0.22);
+
+    // Heartbeat accelerates subtly as hold fills (920ms -> 620ms)
+    const intervalMs = Math.round(940 - holdIntensity * 310);
+    heartTimer = window.setTimeout(triggerHeartbeatPulse, intervalMs);
+  }
+
+  function applyMoodParameters() {
+    if (!ctx || !musicFilter || !heartGain) return;
+    const now = ctx.currentTime;
+    if (mood === "winter") {
+      musicFilter.frequency.setTargetAtTime(2200, now, 0.35);
+      heartGain.gain.setTargetAtTime(0.0001, now, 0.2);
+    } else if (mood === "heartbeat") {
+      musicFilter.frequency.setTargetAtTime(1900 + holdIntensity * 1400, now, 0.18);
+      heartGain.gain.setTargetAtTime(muted ? 0.0001 : 0.85, now, 0.18);
+      if (!heartTimer && started && !usingCustom) {
+        triggerHeartbeatPulse();
+      }
+    } else if (mood === "climax") {
+      musicFilter.frequency.setTargetAtTime(3800, now, 0.4);
+      heartGain.gain.setTargetAtTime(0.0001, now, 0.25);
+    }
+  }
+
+  function resolveCustomAudioSrc() {
+    const cfg = window.STORY_CONFIG;
+    if (!cfg) return "";
+    if (cfg.act5 && typeof cfg.act5.customAudioSrc === "string" && cfg.act5.customAudioSrc.trim()) {
+      return cfg.act5.customAudioSrc.trim();
+    }
+    if (typeof cfg.customAudioSrc === "string" && cfg.customAudioSrc.trim()) {
+      return cfg.customAudioSrc.trim();
+    }
+    return "";
   }
 
   function startCustomAudio(src) {
@@ -210,21 +283,18 @@
       customAudio.preload = "auto";
       customAudio.volume = muted ? 0 : 0.65;
       usingCustom = true;
-      const playPromise = customAudio.play();
-      if (playPromise && typeof playPromise.catch === "function") {
-        playPromise.catch(() => {
-          // Graceful fallback to synthesized music box if file is missing/blocked
+      const p = customAudio.play();
+      if (p && typeof p.catch === "function") {
+        p.catch(() => {
           usingCustom = false;
           customAudio = null;
-          nextLoopTime = ctx.currentTime + 0.12;
-          scheduleLoop();
+          scheduleMusicBar();
         });
       }
     } catch (_) {
       usingCustom = false;
       customAudio = null;
-      nextLoopTime = ctx.currentTime + 0.12;
-      scheduleLoop();
+      scheduleMusicBar();
     }
   }
 
@@ -240,29 +310,46 @@
         return;
       }
       started = true;
+      barIndex = 0;
 
-      const customSrc =
-        window.STORY_CONFIG && typeof window.STORY_CONFIG.customAudioSrc === "string"
-          ? window.STORY_CONFIG.customAudioSrc.trim()
-          : "";
-
+      const customSrc = resolveCustomAudioSrc();
       if (customSrc) {
         startCustomAudio(customSrc);
       } else if (audioCtx) {
-        nextLoopTime = audioCtx.currentTime + 0.18;
-        scheduleLoop();
+        applyMoodParameters();
+        scheduleMusicBar();
+      }
+    },
+
+    setMood(nextMood) {
+      if (nextMood !== "winter" && nextMood !== "heartbeat" && nextMood !== "climax") return;
+      if (mood === nextMood) return;
+      mood = nextMood;
+      barIndex = 0;
+      if (ctx) applyMoodParameters();
+      if (started && !usingCustom && ctx) {
+        if (musicTimer) {
+          window.clearTimeout(musicTimer);
+          musicTimer = null;
+        }
+        scheduleMusicBar();
+      }
+    },
+
+    setHoldIntensity(progress) {
+      holdIntensity = Math.max(0, Math.min(1, Number(progress) || 0));
+      if (ctx && musicFilter && mood === "heartbeat") {
+        musicFilter.frequency.setTargetAtTime(1900 + holdIntensity * 1450, ctx.currentTime, 0.12);
       }
     },
 
     toggleMute() {
       muted = !muted;
-      if (customAudio) {
-        customAudio.volume = muted ? 0 : 0.65;
-      }
+      if (customAudio) customAudio.volume = muted ? 0 : 0.65;
       if (ctx && masterGain) {
         const now = ctx.currentTime;
         masterGain.gain.cancelScheduledValues(now);
-        masterGain.gain.setTargetAtTime(muted ? 0.0001 : 0.78, now, 0.06);
+        masterGain.gain.setTargetAtTime(muted ? 0.0001 : 0.8, now, 0.06);
       }
       return muted;
     },
@@ -271,48 +358,68 @@
       return muted;
     },
 
+    playTouchWarmth() {
+      if (muted) return;
+      const audioCtx = ensureContext();
+      if (!audioCtx) return;
+      const t = audioCtx.currentTime + 0.01;
+      [N.C5, N.G5, N.B5].forEach((freq, i) => {
+        playCelesta(freq, t + i * 0.09, 2.2, 0.088 - i * 0.012, masterGain);
+      });
+    },
+
+    playChoice() {
+      if (muted) return;
+      const audioCtx = ensureContext();
+      if (!audioCtx) return;
+      const t = audioCtx.currentTime + 0.01;
+      playCelesta(N.E5, t, 1.0, 0.072, masterGain);
+      playCelesta(N.A5, t + 0.06, 1.25, 0.056, masterGain);
+    },
+
+    playClimaxBurst() {
+      if (muted) return;
+      const audioCtx = ensureContext();
+      if (!audioCtx) return;
+      const t = audioCtx.currentTime + 0.01;
+      // Lush radiant major-9th bell chord bursting with warmth
+      [N.C4, N.G4, N.C5, N.E5, N.G5, N.B5, N.D6].forEach((freq, i) => {
+        playCelesta(freq, t + i * 0.055, 2.8, 0.115 - i * 0.009, masterGain);
+      });
+    },
+
+    playSpark() {
+      if (muted) return;
+      const audioCtx = ensureContext();
+      if (!audioCtx) return;
+      const t = audioCtx.currentTime + 0.01;
+      const pool = [N.C5, N.D5, N.E5, N.G5, N.A5, N.C6];
+      const base = pool[Math.floor(Math.random() * 4)];
+      playCelesta(base, t, 1.5, 0.08, masterGain);
+      playCelesta(base * 1.5, t + 0.07, 1.7, 0.048, masterGain);
+    },
+
+    playOrb() {
+      if (muted) return;
+      const audioCtx = ensureContext();
+      if (!audioCtx) return;
+      const t = audioCtx.currentTime + 0.01;
+      playCelesta(N.G5, t, 0.9, 0.07, masterGain);
+      playCelesta(N.C6, t + 0.05, 1.0, 0.052, masterGain);
+    },
+
+    // Safe backwards-compatible aliases
     playChime() {
-      if (muted) return;
-      const audioCtx = ensureContext();
-      if (!audioCtx) return;
-      const t = audioCtx.currentTime + 0.02;
-      // Warm sparkling major-9th bell arpeggio for opening the envelope
-      [NOTE.C5, NOTE.E5, NOTE.G5, NOTE.B4 * 2, NOTE.D5 * 2].forEach((freq, i) => {
-        playMusicBoxBell(freq, t + i * 0.075, 1.85, 0.12 - i * 0.012, masterGain);
-      });
+      this.playTouchWarmth();
     },
-
     playFlip() {
-      if (muted) return;
-      const audioCtx = ensureContext();
-      if (!audioCtx) return;
-      const t = audioCtx.currentTime + 0.01;
-      // Gentle soft page-turn shimmer + delicate pluck
-      playMusicBoxBell(NOTE.G5, t, 0.55, 0.065, masterGain);
-      playMusicBoxBell(NOTE.C6, t + 0.045, 0.45, 0.045, masterGain);
+      this.playOrb();
     },
-
     playGift() {
-      if (muted) return;
-      const audioCtx = ensureContext();
-      if (!audioCtx) return;
-      const t = audioCtx.currentTime + 0.01;
-      // Joyful sparkling gift-box celesta cascade
-      [NOTE.E5, NOTE.G5, NOTE.A5, NOTE.C6].forEach((freq, i) => {
-        playMusicBoxBell(freq, t + i * 0.065, 1.25, 0.115 - i * 0.01, masterGain);
-      });
+      this.playClimaxBurst();
     },
-
     playLantern() {
-      if (muted) return;
-      const audioCtx = ensureContext();
-      if (!audioCtx) return;
-      const t = audioCtx.currentTime + 0.01;
-      // Airy pentatonic chime floating skyward
-      const notes = [NOTE.C5, NOTE.D5, NOTE.E5, NOTE.G5, NOTE.A5, NOTE.C6];
-      const base = notes[Math.floor(Math.random() * 4)];
-      playMusicBoxBell(base, t, 1.7, 0.095, masterGain);
-      playMusicBoxBell(base * 1.5, t + 0.09, 1.9, 0.06, masterGain);
+      this.playSpark();
     },
   };
 })();

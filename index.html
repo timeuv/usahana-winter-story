@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#0e1326" />
+  <meta name="theme-color" content="#070b18" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>24 • 25 Dec ♡</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23181e3a'/%3E%3Cg transform='translate(32,32)'%3E%3Cellipse cx='0' cy='-13' rx='7' ry='11' fill='%23FA900C'/%3E%3Cellipse cx='0' cy='-13' rx='7' ry='11' fill='%23FA900C' transform='rotate(72)'/%3E%3Cellipse cx='0' cy='-13' rx='7' ry='11' fill='%23FA900C' transform='rotate(144)'/%3E%3Cellipse cx='0' cy='-13' rx='7' ry='11' fill='%23FA900C' transform='rotate(216)'/%3E%3Cellipse cx='0' cy='-13' rx='7' ry='11' fill='%23FA900C' transform='rotate(288)'/%3E%3Ccircle r='8' fill='%23FFE430'/%3E%3C/g%3E%3C/svg%3E" />
+  <title>คืนหนึ่งในฤดูหนาว ✦</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%2310162c'/%3E%3Cg transform='translate(32,32)'%3E%3Cellipse cx='0' cy='-13' rx='7' ry='11' fill='%23FA900C'/%3E%3Cellipse cx='0' cy='-13' rx='7' ry='11' fill='%23FA900C' transform='rotate(72)'/%3E%3Cellipse cx='0' cy='-13' rx='7' ry='11' fill='%23FA900C' transform='rotate(144)'/%3E%3Cellipse cx='0' cy='-13' rx='7' ry='11' fill='%23FA900C' transform='rotate(216)'/%3E%3Cellipse cx='0' cy='-13' rx='7' ry='11' fill='%23FA900C' transform='rotate(288)'/%3E%3Ccircle r='8' fill='%23FFE430'/%3E%3C/g%3E%3C/svg%3E" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -16,273 +16,195 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <!-- Ambient Star & Snow Canvas (all chapters) -->
-  <canvas id="bg-canvas" aria-hidden="true"></canvas>
+  <!-- Dynamic atmospheric aura controlled by story warmth (0..1) -->
+  <div id="sky-backdrop" class="sky-backdrop" aria-hidden="true"></div>
+  <div id="warmth-aura" class="warmth-aura" aria-hidden="true"></div>
 
-  <!-- Floating Sparkle Burst Layer -->
+  <!-- Subtle drifting ambient stars & snow (low CPU, complements 3D WebGL) -->
+  <canvas id="sky-canvas" aria-hidden="true"></canvas>
+
+  <!-- Dual Fullscreen 3D WebGL Stage (isolated layers so each engine's overlay canvas toggles cleanly) -->
+  <div id="webgl-stage" class="webgl-stage">
+    <div id="universe-layer" class="gl-layer is-visible">
+      <canvas id="universe-canvas" class="gl-canvas" aria-label="ฉากดวงดาวสามมิติแบบโต้ตอบ"></canvas>
+    </div>
+    <div id="tree-layer" class="gl-layer">
+      <canvas id="tree-canvas" class="gl-canvas" aria-label="ต้นคริสต์มาสสามมิติของอุซาฮานะ"></canvas>
+    </div>
+  </div>
+
+  <!-- Sparkle Burst Layer -->
   <div id="sparkle-layer" aria-hidden="true"></div>
 
-  <!-- Minimal Persistent Top Shell -->
+  <!-- Subtle Minimal Top HUD -->
   <header class="top-hud" role="banner">
-    <nav class="fairy-progress" aria-label="บทของนิทาน">
-      <span class="fairy-wire" aria-hidden="true"></span>
-      <button type="button" class="fairy-dot is-active" data-goto="1" aria-label="บทที่ 1"></button>
-      <button type="button" class="fairy-dot" data-goto="2" aria-label="บทที่ 2"></button>
-      <button type="button" class="fairy-dot" data-goto="3" aria-label="บทที่ 3"></button>
-      <button type="button" class="fairy-dot" data-goto="4" aria-label="บทที่ 4"></button>
-      <button type="button" class="fairy-dot" data-goto="5" aria-label="บทที่ 5"></button>
+    <nav class="act-dots" aria-label="องก์ของเรื่องราว">
+      <span class="act-wire" aria-hidden="true"></span>
+      <button type="button" class="act-dot is-active" data-act="1" aria-label="องก์ที่ 1"></button>
+      <button type="button" class="act-dot" data-act="2" aria-label="องก์ที่ 2"></button>
+      <button type="button" class="act-dot" data-act="3" aria-label="องก์ที่ 3"></button>
+      <button type="button" class="act-dot" data-act="4" aria-label="องก์ที่ 4"></button>
+      <button type="button" class="act-dot" data-act="5" aria-label="องก์ที่ 5"></button>
     </nav>
 
-    <button type="button" id="mute-btn" class="glass-icon-btn" aria-label="เปิดหรือปิดเสียงเพลง" aria-pressed="false">
-      <span class="audio-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M11 5L6 9H3v6h3l5 4V5z"></path>
-          <path class="wave wave-1" d="M15.5 8.5a5 5 0 0 1 0 7"></path>
-          <path class="wave wave-2" d="M18.8 5.8a9 9 0 0 1 0 12.4"></path>
-          <path class="mute-x" d="M16 9l5 6M21 9l-5 6"></path>
-        </svg>
-      </span>
-      <span class="audio-label" id="mute-label">เสียงเพลง</span>
+    <button type="button" id="mute-btn" class="hud-mute-btn" aria-label="เปิดหรือปิดเสียงเพลง" aria-pressed="false">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M11 5L6 9H3v6h3l5 4V5z"></path>
+        <path class="wave" d="M15.5 8.5a5 5 0 0 1 0 7"></path>
+        <path class="wave" d="M18.8 5.8a9 9 0 0 1 0 12.4"></path>
+        <path class="mute-x" d="M16 9l5 6M21 9l-5 6"></path>
+      </svg>
     </button>
   </header>
 
-  <!-- Main 5-Chapter Stage -->
-  <main id="story-stage" class="story-stage">
+  <!-- Subtle loading indicator if WebGL assets are still streaming -->
+  <div id="stage-loader" class="stage-loader" aria-live="polite">
+    <span class="loader-dot"></span>
+    <span class="loader-text">กำลังจุดแสงดาว...</span>
+  </div>
 
-    <!-- ==================== CHAPTER 1: THE WINTER ENVELOPE ==================== -->
-    <section id="chapter-1" class="chapter is-active" data-chapter="1" aria-label="คืนวันที่ 24 ธันวาคม">
-      <div class="chapter-aura aura-ch1" aria-hidden="true"></div>
-      <div class="chapter-inner ch1-layout">
-        <p class="eyebrow">คืนวันที่ 24 ธันวาคม</p>
+  <!-- Story Overlay Stage (5 Acts floating cleanly over fullscreen 3D) -->
+  <main id="ui-stage" class="ui-stage">
 
-        <div class="envelope-scene">
-          <div class="envelope-glow" aria-hidden="true"></div>
-
-          <!-- Usahana holding a lantern peeking softly above the envelope -->
-          <div id="ch1-lantern-art" class="ch1-lantern-art" aria-hidden="true"></div>
-
-          <div id="winter-envelope" class="winter-envelope" role="group" aria-label="ซองจดหมายคืนคริสต์มาส">
-            <div class="env-back"></div>
-
-            <!-- Inner letter preview that rises smoothly on open -->
-            <div class="env-letter-sheet" aria-hidden="true">
-              <div class="env-sheet-dots">
-                <span class="dot-blue"></span>
-                <span class="dot-pink"></span>
-                <span class="dot-yellow"></span>
-              </div>
-              <p class="env-sheet-line">ถึง <span id="ch1-partner-preview">คนเก่ง</span></p>
-              <span class="env-sheet-rule"></span>
-              <span class="env-sheet-rule short"></span>
-            </div>
-
-            <div class="env-pocket">
-              <span class="env-corner-stamp">24 • 25 DEC</span>
-              <div class="env-front-copy">
-                <h1 id="ch1-title" class="ch1-title">24 • 25 ธันวาคม</h1>
-                <p id="ch1-subtitle" class="ch1-subtitle">มีนิทานคืนคริสต์มาสเล็ก ๆ มาฝากนะ</p>
-              </div>
-            </div>
-
-            <div class="env-flap"></div>
-
-            <!-- Clickable Wax Seal -->
-            <button type="button" id="wax-seal-btn" class="wax-seal-btn" aria-label="แตะตราประทับดอกไม้เพื่อเปิดเรื่อง">
-              <span class="seal-pulse-ring" aria-hidden="true"></span>
-              <span id="wax-seal-art" class="wax-seal-art"></span>
-            </button>
-          </div>
-        </div>
-
-        <p id="ch1-hint" class="soft-hint">แตะตราประทับดอกไม้เพื่อเปิดเรื่อง</p>
-      </div>
-    </section>
-
-    <!-- ==================== CHAPTER 2: TIME & POLAROID MEMORIES ==================== -->
-    <section id="chapter-2" class="chapter" data-chapter="2" aria-label="เวลาที่มีเธออยู่ข้าง ๆ">
-      <div class="chapter-aura aura-ch2" aria-hidden="true"></div>
-      <div class="chapter-inner ch2-layout">
-        <div class="chapter-head">
-          <p class="eyebrow">บทที่ 2 • ความทรงจำของเรา</p>
-          <h2 class="chapter-title">เวลาที่มีเธออยู่ข้าง ๆ</h2>
-        </div>
-
-        <!-- Live Anniversary Counter -->
-        <div id="anniversary-counter" class="counter-pill" aria-live="polite"></div>
-
-        <!-- Polaroid Memory Deck -->
-        <div class="deck-shell">
-          <button type="button" id="mem-prev-btn" class="deck-nav-btn deck-nav-prev" aria-label="ความทรงจำก่อนหน้า">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
-          </button>
-
-          <div id="polaroid-viewport" class="polaroid-viewport" tabindex="0" role="region" aria-roledescription="carousel" aria-label="การ์ดความทรงจำ">
-            <div class="polaroid-backplate plate-1" aria-hidden="true"></div>
-            <div class="polaroid-backplate plate-2" aria-hidden="true"></div>
-            <div id="polaroid-stage" class="polaroid-stage">
-              <!-- Active polaroid card injected & animated by app.js -->
-            </div>
-          </div>
-
-          <button type="button" id="mem-next-btn" class="deck-nav-btn deck-nav-next" aria-label="ความทรงจำถัดไป">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
-          </button>
-        </div>
-
-        <!-- Hopping Mini-Usahana Dots -->
-        <div class="deck-dots-wrap">
-          <div id="mini-usahana-hopper" class="mini-usahana-hopper" aria-hidden="true"></div>
-          <div id="mem-dots" class="mem-dots" role="tablist" aria-label="เลือกการ์ดความทรงจำ"></div>
-        </div>
-
-        <div class="chapter-cta-row">
-          <button type="button" id="to-ch3-btn" class="cta-pill primary-cta">
-            <span>เดินไปดูต้นคริสต์มาสด้วยกัน →</span>
-          </button>
+    <!-- ==================== ACT I: COLD WINTER OPENING ==================== -->
+    <section id="act-1" class="act is-active" data-act="1" aria-label="คืนหนึ่งในฤดูหนาว">
+      <div class="act-scrim scrim-bottom"></div>
+      <div class="act1-content">
+        <p id="act1-eyebrow" class="act-eyebrow">คืนหนึ่งในฤดูหนาว</p>
+        <div id="act1-lines" class="act1-lines"></div>
+        <div class="touch-hint-pill">
+          <span class="hint-pulse" aria-hidden="true"></span>
+          <span id="act1-touch-hint">แตะหน้าจอเบา ๆ เพื่อเริ่มเรื่อง</span>
         </div>
       </div>
     </section>
 
-    <!-- ==================== CHAPTER 3: 3D CHRISTMAS TREE ==================== -->
-    <section id="chapter-3" class="chapter chapter-tree" data-chapter="3" aria-label="ต้นคริสต์มาสแห่งความทรงจำ">
-      <div class="chapter-aura aura-ch3" aria-hidden="true"></div>
-
-      <div id="tree-stage" class="tree-stage">
-        <canvas id="tree-canvas" aria-label="ต้นคริสต์มาสสามมิติของอุซาฮานะ"></canvas>
-        <div id="tree-loading" class="tree-loading" aria-live="polite">
-          <div class="tree-loading-spinner" aria-hidden="true"></div>
-          <p>กำลังตกแต่งต้นคริสต์มาส...</p>
+    <!-- ==================== ACT II: 4 PSYCHOLOGICAL QUESTIONS ==================== -->
+    <section id="act-2" class="act" data-act="2" aria-label="คำถามของคืนนี้">
+      <div class="act-scrim scrim-q"></div>
+      <div class="act2-content">
+        <div class="q-meta">
+          <span id="q-eyebrow" class="act-eyebrow"></span>
+          <div id="q-progress" class="q-progress" aria-hidden="true"></div>
         </div>
-        <div id="tree-fallback" class="tree-fallback" hidden>
-          <div id="tree-fallback-art" class="tree-fallback-art"></div>
-          <p>ต้นคริสต์มาสแห่งความทรงจำของเรา ✨</p>
-        </div>
+        <h1 id="q-prompt" class="q-prompt"></h1>
+        <div id="q-choices" class="q-choices" role="group" aria-label="ตัวเลือกคำตอบ"></div>
       </div>
+    </section>
 
-      <div class="tree-top-whisper">
-        <p class="eyebrow">บทที่ 3 • 25 ธันวาคม</p>
-        <div id="tree-hint-pill" class="whisper-pill">หมุน 360° หรือลองซูมดูสิ</div>
-      </div>
+    <!-- ==================== ACT III: HOLD TO KEEP THE HEART ALIVE ==================== -->
+    <section id="act-3" class="act" data-act="3" aria-label="บททดสอบของความอบอุ่น">
+      <div class="act-scrim scrim-bottom"></div>
+      <div class="act3-content">
+        <p id="act3-eyebrow" class="act-eyebrow"></p>
+        <p id="act3-message" class="act3-message"></p>
 
-      <div class="tree-bottom-controls">
-        <button type="button" id="lightup-btn" class="cta-pill glass-cta">
-          <span>✨ จุดไฟต้นคริสต์มาสอีกครั้ง</span>
+        <button type="button" id="hold-heart-btn" class="hold-ring-btn" aria-label="กดค้างไว้กลางหัวใจ">
+          <svg class="hold-ring-svg" viewBox="0 0 112 112" aria-hidden="true">
+            <circle class="hold-track" cx="56" cy="56" r="48"></circle>
+            <circle id="hold-progress-circle" class="hold-progress" cx="56" cy="56" r="48"></circle>
+          </svg>
+          <span class="hold-core" aria-hidden="true">
+            <span class="hold-ripple"></span>
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor">
+              <path d="M12 20.6s-7.4-4.6-9.5-9C.9 8.2 2.9 4.8 6.4 4.8c2 0 3.6 1 4.6 2.5a5.5 5.5 0 0 1 4.6-2.5c3.5 0 5.5 3.4 3.9 6.8-2.1 4.4-9.5 9-9.5 9z"></path>
+            </svg>
+          </span>
         </button>
-        <button type="button" id="to-ch4-btn" class="cta-pill primary-cta">
-          <span>ไปแกะของขวัญ →</span>
+
+        <p id="act3-instruction" class="soft-instruction"></p>
+      </div>
+    </section>
+
+    <!-- ==================== ACT IV: THE EMOTIONAL MIRROR REVEAL ==================== -->
+    <section id="act-4" class="act" data-act="4" aria-label="เสียงสะท้อนจากหัวใจ">
+      <div class="act-scrim scrim-center"></div>
+      <div class="act4-content">
+        <p id="mirror-line" class="mirror-line"></p>
+        <div id="mirror-dots" class="mirror-dots" aria-hidden="true"></div>
+        <span id="mirror-hint" class="mirror-hint">แตะเพื่ออ่านต่อ</span>
+      </div>
+    </section>
+
+    <!-- ==================== ACT V: 3D SANCTUARY FINALE ==================== -->
+    <section id="act-5" class="act act-finale" data-act="5" aria-label="บทส่งท้าย 24 และ 25 ธันวาคม">
+      <!-- Top badge + whisper -->
+      <div class="act5-top">
+        <span id="act5-badge" class="act5-badge">24 • 25 ธันวาคม</span>
+        <span id="act5-whisper" class="whisper-pill">หมุน 360° หรือลองซูมเข้าไปดูใกล้ ๆ สิ</span>
+      </div>
+
+      <!-- 4 Subtle Floating Glowing Memory Orbs on outer edges -->
+      <div id="memory-orbs-layer" class="memory-orbs-layer" aria-label="ความทรงจำลอยอยู่รอบ ๆ"></div>
+
+      <!-- Sleek Minimal Floating Bottom Dock -->
+      <div class="act5-dock">
+        <div class="form-switcher" role="tablist" aria-label="เปลี่ยนรูปทรงสามมิติ">
+          <button type="button" class="switch-pill is-active" data-form="tree" role="tab" aria-selected="true">🎄 ต้นไม้</button>
+          <button type="button" class="switch-pill" data-form="rose" role="tab" aria-selected="false">🌹 กุหลาบ</button>
+          <button type="button" class="switch-pill" data-form="heart" role="tab" aria-selected="false">💖 หัวใจ</button>
+        </div>
+
+        <button type="button" id="open-letter-btn" class="letter-dock-btn">
+          <span>💌 บันทึกหัวใจ</span>
         </button>
-      </div>
-    </section>
-
-    <!-- ==================== CHAPTER 4: 3 INTERACTIVE GIFT BOXES ==================== -->
-    <section id="chapter-4" class="chapter" data-chapter="4" aria-label="ของขวัญชิ้นเล็กจากใจ">
-      <div class="chapter-aura aura-ch4" aria-hidden="true"></div>
-      <div class="chapter-inner ch4-layout">
-        <div class="chapter-head">
-          <p class="eyebrow">บทที่ 4 • ใต้ต้นคริสต์มาส</p>
-          <h2 class="chapter-title">ของขวัญชิ้นเล็กจากใจ</h2>
-          <p class="chapter-sub">แตะกล่องของขวัญทีละกล่องเพื่อเปิดดูนะ</p>
-        </div>
-
-        <div class="gift-progress-pill" id="gift-progress-pill">เปิดแล้ว 0 / 3 กล่อง</div>
-
-        <!-- 3 Pastel Gift Boxes -->
-        <div id="gift-row" class="gift-row" role="group" aria-label="กล่องของขวัญสามกล่อง">
-          <button type="button" class="gift-box gift-pink" data-gift="0" aria-label="กล่องที่ 1 สิ่งที่ชอบในตัวเธอ" aria-expanded="false">
-            <span class="gift-lid">
-              <span class="gift-bow"><i class="bow-loop l"></i><i class="bow-loop r"></i><i class="bow-center"></i></span>
-              <span class="gift-lid-ribbon"></span>
-            </span>
-            <span class="gift-body">
-              <span class="gift-ribbon-v"></span>
-              <span class="gift-ribbon-h"></span>
-              <span class="gift-tag">1</span>
-            </span>
-            <span class="gift-label">สิ่งที่ชอบ</span>
-          </button>
-
-          <button type="button" class="gift-box gift-blue" data-gift="1" aria-label="กล่องที่ 2 คูปองตามใจแฟน" aria-expanded="false">
-            <span class="gift-lid">
-              <span class="gift-bow"><i class="bow-loop l"></i><i class="bow-loop r"></i><i class="bow-center"></i></span>
-              <span class="gift-lid-ribbon"></span>
-            </span>
-            <span class="gift-body">
-              <span class="gift-ribbon-v"></span>
-              <span class="gift-ribbon-h"></span>
-              <span class="gift-tag">2</span>
-            </span>
-            <span class="gift-label">คูปองแฟน</span>
-          </button>
-
-          <button type="button" class="gift-box gift-yellow" data-gift="2" aria-label="กล่องที่ 3 ลูกแก้วหิมะความทรงจำ" aria-expanded="false">
-            <span class="gift-lid">
-              <span class="gift-bow"><i class="bow-loop l"></i><i class="bow-loop r"></i><i class="bow-center"></i></span>
-              <span class="gift-lid-ribbon"></span>
-            </span>
-            <span class="gift-body">
-              <span class="gift-ribbon-v"></span>
-              <span class="gift-ribbon-h"></span>
-              <span class="gift-tag">3</span>
-            </span>
-            <span class="gift-label">ลูกแก้วหิมะ</span>
-          </button>
-        </div>
-
-        <!-- Revealed Gift Content Panel -->
-        <div id="gift-panel" class="gift-panel" aria-live="polite">
-          <div class="gift-panel-placeholder">
-            <span class="pastel-dots" aria-hidden="true">
-              <i class="dot-blue"></i><i class="dot-pink"></i><i class="dot-yellow"></i><i class="dot-orange"></i>
-            </span>
-            <p>เลือกกล่องของขวัญที่อยากแกะก่อนได้เลย ♡</p>
-          </div>
-        </div>
-
-        <div class="chapter-cta-row">
-          <button type="button" id="to-ch5-btn" class="cta-pill primary-cta">
-            <span>เปิดจดหมายคืนนี้ →</span>
-          </button>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== CHAPTER 5: TYPEWRITER LETTER & LANTERNS ==================== -->
-    <section id="chapter-5" class="chapter chapter-lanterns" data-chapter="5" aria-label="จดหมายคืนครบรอบและคริสต์มาส">
-      <div class="chapter-aura aura-ch5" aria-hidden="true"></div>
-      <canvas id="lantern-canvas" aria-label="ท้องฟ้าโคมอธิษฐาน แตะเพื่อปล่อยโคม"></canvas>
-
-      <div id="ch5-overlay" class="chapter-inner ch5-layout">
-        <div class="chapter-head ch5-head">
-          <p class="eyebrow">บทที่ 5 • 24 • 25 ธันวาคม</p>
-        </div>
-
-        <article id="letter-card" class="letter-card" tabindex="0" aria-label="จดหมายคืนครบรอบและคริสต์มาส">
-          <div class="letter-crest" id="letter-crest" aria-hidden="true"></div>
-          <h2 id="letter-title" class="letter-title"></h2>
-          <div id="letter-body" class="letter-body"></div>
-          <div id="letter-signoff-wrap" class="letter-signoff-wrap">
-            <p id="letter-signoff" class="letter-signoff"></p>
-            <p id="letter-sender" class="letter-sender"></p>
-          </div>
-          <span id="letter-skip-hint" class="letter-skip-hint">แตะที่จดหมายเพื่ออ่านทั้งหมด</span>
-        </article>
-
-        <div class="ch5-footer">
-          <p class="soft-hint lantern-hint">แตะท้องฟ้าเพื่อปล่อยโคมอธิษฐานด้วยกัน ✨</p>
-          <button type="button" id="replay-btn" class="cta-pill glass-cta small-cta">
-            <span>ดูเรื่องราวซ้ำตั้งแต่ต้น ↺</span>
-          </button>
-        </div>
       </div>
     </section>
 
   </main>
 
-  <!-- Shared Scripts in exact required order -->
+  <!-- ==================== MODAL: MEMORY ORB POLAROID ==================== -->
+  <div id="orb-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="การ์ดความทรงจำ" hidden>
+    <div class="modal-panel orb-modal-panel">
+      <button type="button" class="modal-close-btn" data-close-modal aria-label="ปิดหน้าต่าง">×</button>
+      <div id="orb-polaroid-mount" class="orb-polaroid-mount"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: HEART RESULT & LETTER ==================== -->
+  <div id="result-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="บันทึกหัวใจและจดหมาย" hidden>
+    <div class="modal-panel result-modal-panel">
+      <button type="button" class="modal-close-btn" data-close-modal aria-label="ปิดหน้าต่าง">×</button>
+
+      <div id="result-scroll" class="result-scroll">
+        <div id="result-crest" class="result-crest" aria-hidden="true"></div>
+
+        <p id="result-card-eyebrow" class="result-eyebrow">ผลลัพธ์หัวใจของเธอในคืนนี้</p>
+        <div class="archetype-box">
+          <h2 id="archetype-title" class="archetype-title"></h2>
+          <p id="archetype-desc" class="archetype-desc"></p>
+        </div>
+
+        <div id="anniversary-counter" class="counter-pill" aria-live="polite"></div>
+
+        <div class="letter-divider" aria-hidden="true">
+          <span class="dot-blue"></span>
+          <span class="dot-pink"></span>
+          <span class="dot-yellow"></span>
+          <span class="dot-orange"></span>
+        </div>
+
+        <h3 id="letter-title" class="letter-title"></h3>
+        <div id="letter-body" class="letter-body"></div>
+
+        <div class="letter-signoff-wrap">
+          <p id="letter-signoff" class="letter-signoff"></p>
+          <p id="letter-sender" class="letter-sender"></p>
+        </div>
+
+        <div class="result-footer">
+          <button type="button" id="replay-btn" class="replay-pill-btn">เริ่มใหม่อีกครั้ง ↺</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts in exact required order -->
   <script src="story-config.js"></script>
   <script src="illustrations.js"></script>
   <script src="audio-box.js"></script>
   <script src="webgl-tree.js"></script>
+  <script src="webgl-universe.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
